@@ -3,7 +3,51 @@
 import { useState } from 'react'
 import { isAddress } from 'viem'
 import { useRouter } from 'next/navigation'
+import { Link2, Send, Shield, CheckCircle2, Database, Share2 } from 'lucide-react'
 import Logo from '@/components/Logo'
+import Button from '@/components/ui/Button'
+import Input, { Label, FieldError } from '@/components/ui/Input'
+
+const STEPS = [
+  {
+    icon: Link2,
+    title: 'Create a request',
+    body: 'Set the amount and asset. Share the URL and QR code with your customer.',
+  },
+  {
+    icon: Send,
+    title: 'Customer pays on X Layer',
+    body: 'They send from any wallet, then paste the transaction hash into your pay page.',
+  },
+  {
+    icon: Shield,
+    title: 'Circuit decides',
+    body: 'A public TapeOut AND circuit checks all 7 on-chain conditions. No circuit, no Verified.',
+  },
+]
+
+const TRUST_POINTS = [
+  { icon: Database, title: 'Real transaction data', body: 'Reads directly from X Layer — not from a screenshot or a third-party report.' },
+  { icon: Shield, title: 'Public decision rule', body: 'The TapeOut circuit is public. Anyone can verify that the same logic was applied.' },
+  { icon: Share2, title: 'Shareable proof', body: 'Every verified payment gets a permanent proof link you can send to anyone.' },
+]
+
+const PRICING = [
+  { tier: 'Free', price: '₦0', desc: '20 verifications / month', popular: false },
+  { tier: 'Starter', price: '₦3,000', desc: 'Up to 200 verifications / month', popular: true },
+  { tier: 'Business', price: '₦10,000', desc: 'Unlimited verifications', popular: false },
+  { tier: 'API', price: 'Custom', desc: 'White-label + raw API access', popular: false },
+]
+
+const PROOF_CHECKS = [
+  { label: 'Transaction found', pass: true },
+  { label: 'Recipient matches', pass: true },
+  { label: 'Amount matches', pass: true },
+  { label: 'Correct token', pass: true },
+  { label: 'Not used before', pass: true },
+  { label: 'Confirmed on X Layer', pass: true },
+  { label: 'Paid after request was created', pass: true },
+]
 
 export default function Home() {
   const router = useRouter()
@@ -28,10 +72,7 @@ export default function Home() {
         body: JSON.stringify({ name: name.trim(), address }),
       })
       const data = await res.json()
-      if (!res.ok) {
-        setError(data.error ?? 'Something went wrong')
-        return
-      }
+      if (!res.ok) { setError(data.error ?? 'Something went wrong'); return }
       router.push(`/m/${data.secret}`)
     } catch {
       setError('Network error — please try again')
@@ -42,159 +83,165 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col">
+
       {/* Nav */}
-      <header className="bg-[#0B1B2B] px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <Logo light />
-          <button
-            onClick={() => {
-              setShowForm(true)
-              document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' })
-            }}
-            className="text-sm font-semibold text-white/80 hover:text-white transition-colors"
+      <header className="bg-surface border-b border-slate-200 px-6 py-0 sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto h-14 flex items-center justify-between">
+          <Logo variant="compact" height={28} />
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => { setShowForm(true); setTimeout(() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' }), 50) }}
           >
-            Start as merchant →
-          </button>
+            For merchants
+          </Button>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="bg-[#0B1B2B] px-6 pb-20 pt-16 text-center">
-        <div className="max-w-2xl mx-auto">
-          <span className="inline-block bg-emerald-500/20 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full tracking-widest uppercase mb-6">
-            X Layer · TapeOut Circuit · Chain 196
-          </span>
-          <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-5">
-            Stop trusting screenshots.
-            <br />
-            <span className="text-emerald-400">Verify the transaction.</span>
-          </h1>
-          <p className="text-slate-400 text-lg max-w-lg mx-auto mb-8">
-            Merchants create a pay link. Customers submit a tx hash. A public TapeOut circuit
-            checks 7 on-chain conditions and returns a tamper-proof VERIFIED badge.
-          </p>
-          <button
-            onClick={() => {
-              setShowForm(true)
-              setTimeout(() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' }), 50)
-            }}
-            className="inline-block bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-8 py-3.5 rounded-xl text-lg transition-colors shadow-lg shadow-emerald-500/20"
-          >
-            Start as merchant — free
-          </button>
-        </div>
-      </section>
-
-      {/* Comparison strip */}
-      <section className="bg-slate-100 py-12 px-6">
-        <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border-2 border-red-300 p-5 relative overflow-hidden">
-            <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">FAKE</div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Screenshot payment</p>
-            <div className="blur-[2px] opacity-60 select-none">
-              <div className="h-4 w-32 bg-slate-200 rounded mb-2" />
-              <div className="h-8 w-24 bg-green-200 rounded mb-2" />
-              <div className="h-3 w-48 bg-slate-100 rounded" />
-            </div>
-            <p className="text-xs text-red-600 mt-3 font-medium">Anyone can fake a screenshot in 30 seconds.</p>
+      <section className="bg-surface px-6 pt-16 pb-20 border-b border-slate-100">
+        <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 items-center">
+          {/* Left: headline */}
+          <div>
+            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-navy-500 mb-5">
+              X Layer · TapeOut circuit · Chain 196
+            </span>
+            <h1 className="text-4xl sm:text-5xl font-bold text-navy-900 leading-tight tracking-tight mb-5" style={{ letterSpacing: '-0.02em' }}>
+              Verify every payment.
+            </h1>
+            <p className="text-slate-500 text-lg leading-relaxed mb-8">
+              Stop trusting screenshots. PayProof checks the real transaction on X Layer
+              and a public TapeOut circuit makes the decision.
+            </p>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => { setShowForm(true); setTimeout(() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' }), 50) }}
+            >
+              Start as merchant — free
+            </Button>
           </div>
-          <div className="bg-white rounded-2xl border-2 border-emerald-400 p-5">
-            <div className="absolute top-3 right-3" />
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">PayProof verification</p>
-            <div className="space-y-1.5">
-              {['tx_success', 'recipient_ok', 'amount_ok', 'token_ok', 'not_reused', 'confirmed', 'fresh'].map((c) => (
-                <div key={c} className="flex items-center gap-2 text-xs text-emerald-700">
-                  <span className="w-4 h-4 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 font-bold text-[10px]">✓</span>
-                  <span className="font-mono">{c}</span>
-                </div>
-              ))}
+
+          {/* Right: static proof card */}
+          <div className="hidden md:block">
+            <div
+              className="bg-surface border border-slate-200 rounded-2xl p-5 max-w-sm ml-auto"
+              style={{ boxShadow: 'var(--pp-shadow-card)' }}
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <span className="inline-flex items-center gap-1.5 bg-verified-bg text-verified border border-verified-border text-xs font-semibold px-2.5 py-1 rounded-full">
+                  <CheckCircle2 size={12} strokeWidth={2} />
+                  Payment verified
+                </span>
+                <span className="text-xs text-slate-400 font-mono ml-auto">PP-7F3A</span>
+              </div>
+              <div className="mb-4">
+                <p className="text-xs text-slate-400 mb-0.5">Acme Supplies · 125 OKB</p>
+                <p className="text-xs font-mono text-slate-400">0x8f3a…91c2</p>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {PROOF_CHECKS.map(({ label }) => (
+                  <div key={label} className="flex items-center gap-2.5 py-2">
+                    <CheckCircle2 size={14} strokeWidth={1.75} className="text-brandgreen shrink-0" />
+                    <span className="text-xs text-slate-700">{label}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 bg-navy-50 rounded-xl px-3 py-2 font-mono text-xs text-navy-700">
+                <span className="text-slate-400">input</span> 0x7f → <span className="text-slate-400">output</span> 0x01
+              </div>
             </div>
-            <p className="text-xs text-emerald-700 mt-3 font-medium">On-chain proof — circuit result, not an opinion.</p>
           </div>
         </div>
       </section>
 
       {/* How it works */}
-      <section className="py-16 px-6">
+      <section className="py-16 px-6 bg-page">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-[#0B1B2B] text-center mb-10">How it works</h2>
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 text-center mb-3">
+            How it works
+          </p>
+          <h2 className="text-2xl font-bold text-navy-900 text-center mb-12" style={{ letterSpacing: '-0.02em' }}>
+            Request · Pay · Proof
+          </h2>
           <div className="grid sm:grid-cols-3 gap-8">
-            {[
-              {
-                n: '1',
-                icon: '🔗',
-                title: 'Create a pay link',
-                body: 'Set the amount and asset. Share the URL and QR code with your customer.',
-              },
-              {
-                n: '2',
-                icon: '💸',
-                title: 'Customer pays on X Layer',
-                body: 'They send from any wallet, then paste the transaction hash into your pay page.',
-              },
-              {
-                n: '3',
-                icon: '✅',
-                title: 'Circuit decides',
-                body: 'A TapeOut AND circuit checks all 7 conditions on-chain. No circuit = no VERIFIED.',
-              },
-            ].map(({ n, icon, title, body }) => (
-              <div key={n} className="flex flex-col items-center text-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-[#0B1B2B] text-2xl flex items-center justify-center shadow-md">
-                  {icon}
+            {STEPS.map(({ icon: Icon, title, body }, i) => (
+              <div key={title} className="flex flex-col items-center text-center gap-3">
+                <div className="relative">
+                  <div className="w-14 h-14 rounded-2xl bg-navy-900 flex items-center justify-center">
+                    <Icon size={24} strokeWidth={1.5} className="text-white" />
+                  </div>
+                  <span className="absolute -top-2 -right-2 w-5 h-5 bg-surface border border-slate-200 rounded-full text-xs font-bold text-navy-900 flex items-center justify-center">
+                    {i + 1}
+                  </span>
                 </div>
-                <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">
-                  {n}
-                </div>
-                <p className="font-semibold text-[#0B1B2B]">{title}</p>
-                <p className="text-slate-500 text-sm">{body}</p>
+                <p className="font-semibold text-navy-900 text-sm">{title}</p>
+                <p className="text-slate-500 text-sm leading-relaxed">{body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Powered by strip */}
-      <section className="bg-[#0B1B2B] py-6 px-6">
-        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 font-medium tracking-widest uppercase">
-          <span>X Layer (chain 196)</span>
-          <span className="text-slate-700">·</span>
-          <span>TapeOut Circuits</span>
-          <span className="text-slate-700">·</span>
-          <span>viem</span>
-          <span className="text-slate-700">·</span>
-          <span>Next.js 15</span>
-          <span className="text-slate-700">·</span>
-          <span>Prisma</span>
+      {/* Why merchants trust it */}
+      <section className="py-14 px-6 bg-surface border-y border-slate-100">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 text-center mb-10">
+            Why merchants trust it
+          </p>
+          <div className="grid sm:grid-cols-3 gap-8">
+            {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="flex flex-col gap-3">
+                <div className="w-10 h-10 rounded-xl bg-navy-50 flex items-center justify-center">
+                  <Icon size={20} strokeWidth={1.5} className="text-navy-700" />
+                </div>
+                <p className="font-semibold text-navy-900 text-sm">{title}</p>
+                <p className="text-slate-500 text-sm leading-relaxed">{body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Navy band */}
+      <section className="bg-navy-900 py-10 px-6">
+        <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center gap-6 justify-between">
+          <Logo variant="compact" dark height={28} />
+          <p className="text-slate-400 text-sm text-center sm:text-right max-w-sm">
+            Built on X Layer (chain 196) and TapeOut — open-circuit verification anyone can check.
+          </p>
         </div>
       </section>
 
       {/* Pricing */}
-      <section className="py-16 px-6 bg-slate-50">
+      <section className="py-16 px-6 bg-page">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-[#0B1B2B] text-center mb-2">Simple pricing</h2>
-          <p className="text-slate-500 text-center mb-10">No hidden fees. No subscription traps.</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { tier: 'Free', price: '$0', desc: 'Up to 10 verifications/mo', highlight: false },
-              { tier: 'Starter', price: '$9', desc: 'Up to 200 verifications/mo', highlight: false },
-              { tier: 'Business', price: '$49', desc: 'Unlimited verifications', highlight: true },
-              { tier: 'API', price: 'Custom', desc: 'White-label + raw API access', highlight: false },
-            ].map(({ tier, price, desc, highlight }) => (
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 text-center mb-3">
+            Pricing
+          </p>
+          <h2 className="text-2xl font-bold text-navy-900 text-center mb-2" style={{ letterSpacing: '-0.02em' }}>
+            Simple pricing
+          </h2>
+          <p className="text-slate-500 text-center mb-10 text-sm">No hidden fees. No subscription traps.</p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {PRICING.map(({ tier, price, desc, popular }) => (
               <div
                 key={tier}
-                className={`rounded-2xl p-5 border-2 flex flex-col gap-2 ${
-                  highlight
-                    ? 'bg-[#0B1B2B] border-emerald-500 text-white shadow-xl'
-                    : 'bg-white border-slate-200 text-[#0B1B2B]'
+                className={`rounded-2xl p-5 bg-surface flex flex-col gap-2 ${
+                  popular
+                    ? 'border-2 border-navy-900'
+                    : 'border border-slate-200'
                 }`}
+                style={{ boxShadow: popular ? 'var(--pp-shadow-card)' : undefined }}
               >
-                {highlight && (
-                  <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Most popular</span>
+                {popular && (
+                  <span className="text-xs font-semibold uppercase tracking-widest text-navy-700">
+                    Most popular
+                  </span>
                 )}
-                <p className="font-bold text-lg">{tier}</p>
-                <p className={`text-3xl font-black ${highlight ? 'text-white' : 'text-[#0B1B2B]'}`}>{price}</p>
-                <p className={`text-sm ${highlight ? 'text-slate-400' : 'text-slate-500'}`}>{desc}</p>
+                <p className="font-bold text-navy-900">{tier}</p>
+                <p className="text-3xl font-bold text-navy-900 pp-amount">{price}</p>
+                <p className="text-sm text-slate-500">{desc}</p>
               </div>
             ))}
           </div>
@@ -202,66 +249,72 @@ export default function Home() {
       </section>
 
       {/* Sign-up */}
-      <section id="signup" className="py-16 px-6 bg-white">
-        <div className="max-w-md mx-auto text-center">
-          <h2 className="text-2xl font-bold text-[#0B1B2B] mb-2">Get started in 30 seconds</h2>
-          <p className="text-slate-500 mb-8">Create a merchant account. You&apos;ll get a secret dashboard URL — bookmark it.</p>
+      <section id="signup" className="py-16 px-6 bg-surface border-t border-slate-100">
+        <div className="max-w-md mx-auto">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 text-center mb-3">
+            Get started
+          </p>
+          <h2 className="text-2xl font-bold text-navy-900 text-center mb-2" style={{ letterSpacing: '-0.02em' }}>
+            Create your merchant account
+          </h2>
+          <p className="text-slate-500 text-center text-sm mb-8">
+            You&apos;ll get a secret dashboard URL — bookmark it.
+          </p>
 
           {!showForm ? (
-            <button
-              onClick={() => setShowForm(true)}
-              className="bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-8 py-3.5 rounded-xl text-lg transition-colors"
-            >
-              Create merchant account
-            </button>
+            <div className="text-center">
+              <Button variant="primary" size="lg" onClick={() => setShowForm(true)}>
+                Create merchant account
+              </Button>
+            </div>
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-left"
+              className="bg-page border border-slate-200 rounded-2xl p-6 space-y-4"
             >
-              <label className="block mb-4">
-                <span className="text-sm font-medium text-slate-700 mb-1 block">Business name</span>
-                <input
+              <div>
+                <Label htmlFor="business-name">Business name</Label>
+                <Input
+                  id="business-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Amina Boutique"
                   required
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                 />
-              </label>
+              </div>
 
-              <label className="block mb-4">
-                <span className="text-sm font-medium text-slate-700 mb-1 block">Your X Layer receiving address</span>
-                <input
+              <div>
+                <Label htmlFor="wallet-address">Your X Layer receiving address</Label>
+                <Input
+                  id="wallet-address"
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value.trim())}
                   placeholder="0x…"
                   required
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                  mono
                 />
-                <span className="text-xs text-slate-400 mt-1 block">Customers will pay to this address</span>
-              </label>
+                <p className="mt-1 text-xs text-slate-400">Customers will pay to this address</p>
+              </div>
 
-              {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+              <FieldError message={error} />
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors"
-              >
-                {loading ? 'Creating…' : 'Create merchant account →'}
-              </button>
+              <Button type="submit" variant="primary" fullWidth disabled={loading}>
+                {loading ? 'Creating account…' : 'Create merchant account'}
+              </Button>
             </form>
           )}
         </div>
       </section>
 
-      <footer className="bg-[#0B1B2B] py-6 px-6 mt-auto">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <Logo size={20} light />
-          <span>PayProof · Built on X Layer and TapeOut · © 2026</span>
+      {/* Footer */}
+      <footer className="border-t border-slate-200 py-6 px-6 bg-surface mt-auto">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
+          <Logo variant="compact" height={22} />
+          <span>
+            Decisions made by TapeOut circuit on X Layer · © 2026 PayProof
+          </span>
         </div>
       </footer>
     </div>

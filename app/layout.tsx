@@ -15,25 +15,25 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'PayProof — Stop trusting screenshots',
-  description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+  title: 'PayProof — Verify every payment',
+  description: 'Stop trusting screenshots. PayProof checks the real transaction on X Layer and a public TapeOut circuit makes the decision.',
   openGraph: {
-    title: 'PayProof — Stop trusting screenshots',
-    description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+    title: 'PayProof — Verify every payment',
+    description: 'Stop trusting screenshots. Verify the transaction.',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
-    card: 'summary',
-    title: 'PayProof — Stop trusting screenshots',
-    description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+    card: 'summary_large_image',
+    title: 'PayProof — Verify every payment',
+    description: 'Stop trusting screenshots. Verify the transaction.',
   },
-  icons: { icon: '/logo.svg' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} h-full`}>
-      <body className="min-h-full flex flex-col bg-slate-50 text-[#0B1B2B] antialiased font-sans">
+      <body className="min-h-full flex flex-col bg-page text-[#0F172A] antialiased font-sans">
         {children}
       </body>
     </html>

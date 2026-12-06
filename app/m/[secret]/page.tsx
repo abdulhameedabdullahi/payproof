@@ -2,10 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { FileText, ExternalLink, Plus, X } from 'lucide-react'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
 import StatusBadge from '@/components/StatusBadge'
 import Footer from '@/components/Footer'
+import Button from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import Input, { Label, FieldError } from '@/components/ui/Input'
+import HashText from '@/components/ui/HashText'
+import EmptyState from '@/components/ui/EmptyState'
+import Skeleton from '@/components/ui/Skeleton'
 
 interface Merchant {
   id: string
@@ -34,13 +41,20 @@ interface Verification {
   processor?: string
 }
 
-function StatCard({ label, value, accent }: { label: string; value: number; accent?: string }) {
+function StatCard({ label, value, dotColor }: { label: string; value: number; dotColor?: string }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4">
-      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{label}</p>
-      <p className={`text-2xl font-black ${accent ?? 'text-[#0B1B2B]'}`}>{value}</p>
-    </div>
+    <Card className="p-4">
+      <div className="flex items-center gap-2 mb-1">
+        {dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />}
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{label}</p>
+      </div>
+      <p className="text-2xl font-bold text-navy-900 pp-amount">{value}</p>
+    </Card>
   )
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function Dashboard() {
@@ -95,22 +109,28 @@ export default function Dashboard() {
   }
 
   if (error) return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-page flex items-center justify-center p-4">
       <div className="text-center">
-        <p className="text-red-600 font-medium mb-2">{error}</p>
-        <button onClick={() => router.push('/')} className="text-emerald-600 text-sm underline">Go home</button>
+        <p className="text-rejected font-medium mb-2">{error}</p>
+        <button onClick={() => router.push('/')} className="text-navy-700 text-sm underline underline-offset-2">
+          Go home
+        </button>
       </div>
     </div>
   )
 
   if (!merchant) return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-      <div className="animate-pulse flex flex-col gap-4 w-full max-w-2xl px-4 pt-20">
-        <div className="h-8 w-48 bg-slate-200 rounded" />
-        <div className="h-4 w-72 bg-slate-100 rounded" />
-        <div className="grid grid-cols-4 gap-3 mt-4">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 bg-slate-200 rounded-xl" />)}
+    <div className="min-h-screen bg-page flex flex-col">
+      <header className="bg-navy-900 px-6 h-14 flex items-center">
+        <Logo variant="compact" dark height={28} />
+      </header>
+      <div className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[0,1,2,3].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
         </div>
+        <Skeleton className="h-10 w-48 rounded-xl" />
+        <Skeleton className="h-32 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
       </div>
     </div>
   )
@@ -128,15 +148,17 @@ export default function Dashboard() {
   ).length
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-[#0B1B2B] px-6 py-4">
-        <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-          <Logo light />
+    <div className="min-h-screen bg-page flex flex-col">
+      {/* Top bar */}
+      <header className="bg-navy-900 px-6 h-14 flex items-center">
+        <div className="max-w-2xl mx-auto w-full flex items-center justify-between gap-4">
+          <Logo variant="compact" dark height={28} />
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-white font-semibold truncate max-w-[140px]">{merchant.name}</span>
-            <span className="text-slate-500 font-mono text-xs truncate max-w-[100px] hidden sm:block">
-              {merchant.address.slice(0, 10)}…
+            <span className="text-white font-semibold text-sm truncate max-w-[140px]">
+              {merchant.name}
+            </span>
+            <span className="hidden sm:block font-mono text-xs text-slate-400 shrink-0">
+              {merchant.address.slice(0, 6)}…{merchant.address.slice(-4)}
             </span>
             <CopyButton text={merchant.address} iconOnly />
           </div>
@@ -147,29 +169,39 @@ export default function Dashboard() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           <StatCard label="Total" value={total} />
-          <StatCard label="Verified" value={verified} accent="text-emerald-600" />
-          <StatCard label="Pending" value={pending} accent="text-amber-500" />
-          <StatCard label="Rejected" value={rejected} accent="text-red-500" />
+          <StatCard label="Verified" value={verified} dotColor="bg-brandgreen" />
+          <StatCard label="Pending" value={pending} dotColor="bg-pending" />
+          <StatCard label="Rejected" value={rejected} dotColor="bg-rejected" />
         </div>
 
         {/* New request */}
         <div className="mb-6">
           {!showNewRequest ? (
-            <button
+            <Button
+              variant="primary"
+              size="md"
               onClick={() => { setShowNewRequest(true); setNewRef('') }}
-              className="bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-5 py-2.5 rounded-xl transition-colors text-sm"
             >
-              + New payment request
-            </button>
+              <Plus size={16} strokeWidth={2} />
+              New payment request
+            </Button>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-5">
-              <h2 className="font-bold text-[#0B1B2B] mb-4">New payment request</h2>
+            <Card className="p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-semibold text-navy-900">New payment request</h2>
+                <button
+                  onClick={() => { setShowNewRequest(false); setNewRef('') }}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+                >
+                  <X size={16} strokeWidth={1.5} />
+                </button>
+              </div>
 
               {newRef ? (
                 <div className="text-center py-2">
-                  <p className="text-emerald-700 font-semibold mb-3">Request created!</p>
+                  <p className="text-verified font-semibold mb-3">Request created</p>
                   <p className="text-sm text-slate-500 mb-2">Share this pay link:</p>
-                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mb-4">
+                  <div className="flex items-center gap-2 bg-page border border-slate-200 rounded-xl px-3 py-2 mb-4">
                     <span className="text-sm font-mono text-slate-700 truncate flex-1">
                       {appUrl}/pay/{newRef}
                     </span>
@@ -177,17 +209,18 @@ export default function Dashboard() {
                   </div>
                   <button
                     onClick={() => { setShowNewRequest(false); setNewRef('') }}
-                    className="text-emerald-600 text-sm underline"
+                    className="text-navy-700 text-sm underline underline-offset-2"
                   >
                     Done
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleCreateRequest}>
-                  <div className="flex gap-3 mb-4">
-                    <label className="flex-1">
-                      <span className="text-sm font-medium text-slate-700 mb-1 block">Amount</span>
-                      <input
+                <form onSubmit={handleCreateRequest} className="space-y-4">
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <Label htmlFor="amount">Amount</Label>
+                      <Input
+                        id="amount"
                         type="number"
                         step="any"
                         min="0"
@@ -195,104 +228,114 @@ export default function Dashboard() {
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="0.00"
                         required
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                       />
-                    </label>
-                    <label className="w-28">
-                      <span className="text-sm font-medium text-slate-700 mb-1 block">Asset</span>
+                    </div>
+                    <div className="w-28">
+                      <Label htmlFor="asset">Asset</Label>
                       <select
+                        id="asset"
                         value={asset}
                         onChange={(e) => setAsset(e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-surface focus:outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-900/20"
                       >
                         <option value="OKB">OKB</option>
                         {process.env.NEXT_PUBLIC_USDT0_ADDRESS && <option value="USDT0">USDT0</option>}
                       </select>
-                    </label>
+                    </div>
                   </div>
-                  <label className="block mb-4">
-                    <span className="text-sm font-medium text-slate-700 mb-1 block">Note / order ref (optional)</span>
-                    <input
+
+                  <div>
+                    <Label htmlFor="note">Note / order ref <span className="font-normal text-slate-400">(optional)</span></Label>
+                    <Input
+                      id="note"
                       type="text"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="e.g. Order #1234"
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                     />
-                  </label>
-                  {createError && <p className="text-red-600 text-sm mb-3">{createError}</p>}
+                  </div>
+
+                  <FieldError message={createError} />
+
                   <div className="flex gap-2">
-                    <button
-                      type="submit"
-                      disabled={creating}
-                      className="flex-1 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm transition-colors"
-                    >
+                    <Button type="submit" variant="primary" disabled={creating} className="flex-1">
                       {creating ? 'Creating…' : 'Create request'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowNewRequest(false)}
-                      className="px-4 py-2 text-slate-400 text-sm hover:text-slate-600"
-                    >
+                    </Button>
+                    <Button type="button" variant="ghost" size="md" onClick={() => setShowNewRequest(false)}>
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
-            </div>
+            </Card>
           )}
         </div>
 
         {/* Request list */}
         <div>
-          <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">Payment requests</h2>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+            Payment requests
+          </p>
+
           {merchant.requests.length === 0 ? (
-            <div className="text-center py-16 text-slate-400">
-              <p className="text-4xl mb-3">📄</p>
-              <p className="font-medium">No payment requests yet.</p>
-              <p className="text-sm">Create your first one above.</p>
-            </div>
+            <Card>
+              <EmptyState
+                icon={<FileText size={22} strokeWidth={1.5} />}
+                heading="No payment requests yet"
+                subtext="Create your first one above."
+              />
+            </Card>
           ) : (
             <div className="space-y-3">
               {merchant.requests.map((req) => (
-                <div key={req.id} className="bg-white border border-slate-200 rounded-2xl p-4">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <span className="font-mono text-xs text-slate-400">{req.ref}</span>
-                      <p className="font-bold text-[#0B1B2B] text-sm mt-0.5">
-                        {req.amount} <span className="text-emerald-600">{req.asset}</span>
+                <Card key={req.id} className="p-4">
+                  {/* Top row */}
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs text-slate-400">{req.ref}</p>
+                      <p className="font-semibold text-navy-900 text-sm mt-0.5 pp-amount">
+                        {req.amount} <span className="font-normal text-slate-500">{req.asset}</span>
                       </p>
-                      {req.note && <p className="text-xs text-slate-400 mt-0.5">{req.note}</p>}
+                      {req.note && (
+                        <p className="text-xs text-slate-400 mt-0.5 truncate">{req.note}</p>
+                      )}
                     </div>
                     <StatusBadge status={req.status} />
                   </div>
-                  <div className="flex items-center gap-3 mt-2">
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="text-slate-400">{formatDate(req.createdAt)}</span>
                     <a
                       href={`/pay/${req.ref}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-emerald-600 hover:underline font-medium"
+                      className="inline-flex items-center gap-1 text-navy-700 hover:text-navy-900 font-medium transition-colors"
                     >
-                      Pay link ↗
+                      <ExternalLink size={12} strokeWidth={1.5} />
+                      Pay link
                     </a>
                     <CopyButton text={`${appUrl}/pay/${req.ref}`} label="Copy link" />
                   </div>
+
+                  {/* Verification history */}
                   {req.verifications.length > 0 && (
                     <div className="mt-3 border-t border-slate-100 pt-3 space-y-1.5">
                       {req.verifications.map((v) => (
-                        <div key={v.id} className="flex items-center gap-2 text-xs">
+                        <div key={v.id} className="flex items-center gap-2">
                           <StatusBadge status={v.status} />
-                          <a
+                          <HashText
+                            value={v.txHash}
+                            start={8}
+                            end={6}
                             href={`/v/${v.id}`}
-                            className="font-mono text-slate-400 hover:text-emerald-600 truncate max-w-[180px] transition-colors"
-                          >
-                            {v.txHash.slice(0, 18)}…
-                          </a>
+                            showCopy={false}
+                          />
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </Card>
               ))}
             </div>
           )}

@@ -1,18 +1,78 @@
 @import "tailwindcss";
 
+/* PayProof brand tokens v2 */
 :root {
-  --background: #F8FAFC;
-  --foreground: #0B1B2B;
+  --pp-navy-900: #0B1730;
+  --pp-navy-700: #1A2D52;
+  --pp-navy-500: #475A80;
+  --pp-navy-100: #DCE3EF;
+  --pp-navy-50:  #EEF2F8;
+  --pp-green-500: #22C55E;
+  --pp-bg: #F8FAFC;
+  --pp-surface: #FFFFFF;
+  --pp-subtle: #F1F5F9;
+  --pp-border: #E2E8F0;
+  --pp-border-strong: #CBD5E1;
+  --pp-text: #0F172A;
+  --pp-muted: #64748B;
+  --pp-verified: #15803D;  --pp-verified-bg: #F0FDF4;  --pp-verified-border: #BBF7D0;
+  --pp-pending:  #B45309;  --pp-pending-bg:  #FFFBEB;  --pp-pending-border:  #FDE68A;
+  --pp-rejected: #B91C1C;  --pp-rejected-bg: #FEF2F2;  --pp-rejected-border: #FECACA;
+  --pp-error:    #475569;  --pp-error-bg:    #F1F5F9;  --pp-error-border:    #CBD5E1;
+  --pp-shadow-card: 0 1px 2px rgba(11, 23, 48, 0.04), 0 4px 16px rgba(11, 23, 48, 0.05);
+  --pp-focus: 0 0 0 3px rgba(11, 23, 48, 0.25);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains);
+  /* Brand colors */
+  --color-navy-50: #EEF2F8;
+  --color-navy-100: #DCE3EF;
+  --color-navy-500: #475A80;
+  --color-navy-700: #1A2D52;
+  --color-navy-900: #0B1730;
+  --color-brandgreen: #22C55E;
+
+  /* Status colors — always used with an icon + label */
+  --color-verified: #15803D;
+  --color-verified-bg: #F0FDF4;
+  --color-verified-border: #BBF7D0;
+  --color-pending: #B45309;
+  --color-pending-bg: #FFFBEB;
+  --color-pending-border: #FDE68A;
+  --color-rejected: #B91C1C;
+  --color-rejected-bg: #FEF2F2;
+  --color-rejected-border: #FECACA;
+  --color-errorstate: #475569;
+  --color-errorstate-bg: #F1F5F9;
+  --color-errorstate-border: #CBD5E1;
+
+  /* Neutrals */
+  --color-page: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-muted: #64748B;
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(11,23,48,0.04), 0 4px 16px rgba(11,23,48,0.05);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 3px solid rgba(11, 23, 48, 0.25);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pp-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }

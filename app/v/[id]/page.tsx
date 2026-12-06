@@ -3,10 +3,19 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { createPublicClient, http, defineChain, toHex, hexToBytes } from 'viem'
+import {
+  CheckCircle2, XCircle, Clock, AlertCircle,
+  ExternalLink, Share2, Loader2,
+} from 'lucide-react'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
 import StatusBadge from '@/components/StatusBadge'
 import Footer from '@/components/Footer'
+import Button from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import CheckRow from '@/components/ui/CheckRow'
+import HashText from '@/components/ui/HashText'
+import Skeleton from '@/components/ui/Skeleton'
 
 interface Verification {
   id: string
@@ -33,44 +42,74 @@ interface Verification {
 }
 
 const CHECK_LABELS: { key: keyof Verification['checks']; label: string }[] = [
-  { key: 'A', label: 'Transaction succeeded on-chain' },
-  { key: 'B', label: 'Payment went to the right address' },
-  { key: 'C', label: 'Amount matches or exceeds requested' },
-  { key: 'D', label: 'Correct token / asset' },
-  { key: 'E', label: 'Transaction not reused' },
-  { key: 'F', label: 'Enough confirmations' },
-  { key: 'G', label: 'Transaction is not older than request' },
+  { key: 'A', label: 'Transaction found' },
+  { key: 'B', label: 'Recipient matches' },
+  { key: 'C', label: 'Amount matches' },
+  { key: 'D', label: 'Correct token' },
+  { key: 'E', label: 'Not used before' },
+  { key: 'F', label: 'Confirmed on X Layer' },
+  { key: 'G', label: 'Paid after request was created' },
 ]
 
-const STATUS_BANNER: Record<string, { bg: string; border: string; icon: string; label: string; sub: string }> = {
+type StatusConfig = {
+  bg: string
+  border: string
+  textColor: string
+  iconColor: string
+  Icon: typeof CheckCircle2
+  title: string
+  sub: string
+}
+
+const STATUS_CONFIG: Record<string, StatusConfig> = {
   VERIFIED: {
-    bg: 'bg-emerald-600',
-    border: 'border-emerald-700',
-    icon: '✓',
-    label: 'VERIFIED',
+    bg: 'bg-verified-bg',
+    border: 'border-verified-border',
+    textColor: 'text-verified',
+    iconColor: 'text-brandgreen',
+    Icon: CheckCircle2,
+    title: 'Payment verified',
     sub: 'All 7 checks passed. Circuit confirmed on X Layer.',
   },
   PENDING: {
-    bg: 'bg-amber-500',
-    border: 'border-amber-600',
-    icon: '⏳',
-    label: 'PENDING',
+    bg: 'bg-pending-bg',
+    border: 'border-pending-border',
+    textColor: 'text-pending',
+    iconColor: 'text-pending',
+    Icon: Clock,
+    title: 'Pending confirmation',
     sub: 'Waiting for enough block confirmations.',
   },
   REJECTED: {
-    bg: 'bg-red-600',
-    border: 'border-red-700',
-    icon: '✗',
-    label: 'REJECTED',
+    bg: 'bg-rejected-bg',
+    border: 'border-rejected-border',
+    textColor: 'text-rejected',
+    iconColor: 'text-rejected',
+    Icon: XCircle,
+    title: 'Could not verify',
     sub: 'One or more checks failed.',
   },
   ERROR: {
-    bg: 'bg-slate-700',
-    border: 'border-slate-800',
-    icon: '!',
-    label: 'ERROR',
+    bg: 'bg-errorstate-bg',
+    border: 'border-errorstate-border',
+    textColor: 'text-errorstate',
+    iconColor: 'text-errorstate',
+    Icon: AlertCircle,
+    title: 'Verification error',
     sub: 'Could not reach the circuit or mirror disagreement.',
   },
+}
+
+function reasonForKey(key: string, reasons: string[]): string | undefined {
+  return reasons.find((r) => r.toLowerCase().includes(
+    key === 'A' ? 'transaction' :
+    key === 'B' ? 'recipient' :
+    key === 'C' ? 'amount' :
+    key === 'D' ? 'token' :
+    key === 'E' ? 'reuse' :
+    key === 'F' ? 'confirm' :
+    key === 'G' ? 'fresh' : ''
+  ))
 }
 
 export default function VerificationPage() {
@@ -141,7 +180,8 @@ export default function VerificationPage() {
       })
       const bytes = hexToBytes(result as `0x${string}`)
       const out = bytes[0] ?? 0
-      setRerunResult(`0x${out.toString(16).padStart(2, '0')} — bit 0 = ${out & 1} (${(out & 1) === 1 ? 'VALID' : 'INVALID'})`)
+      const ts = new Date().toLocaleTimeString()
+      setRerunResult(`0x${out.toString(16).padStart(2, '0')} · bit 0 = ${out & 1} (${(out & 1) === 1 ? 'valid' : 'invalid'}) · ${ts}`)
     } catch (err) {
       setRerunResult('Error: ' + String(err))
     } finally {
@@ -150,140 +190,147 @@ export default function VerificationPage() {
   }
 
   if (error) return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <p className="text-red-600 font-medium">{error}</p>
+    <div className="min-h-screen bg-page flex items-center justify-center p-4">
+      <p className="text-rejected font-medium">{error}</p>
     </div>
   )
 
   if (!v) return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="bg-[#0B1B2B] px-6 py-4"><Logo light /></header>
-      <div className="flex-1 flex items-center justify-center">
-        <div className="animate-pulse flex flex-col gap-4 w-full max-w-lg px-4">
-          <div className="h-32 w-full bg-slate-200 rounded-2xl" />
-          <div className="h-20 w-full bg-slate-200 rounded-2xl" />
-          <div className="h-48 w-full bg-slate-200 rounded-2xl" />
+    <div className="min-h-screen bg-page flex flex-col">
+      <header className="bg-navy-900 h-14 px-6 flex items-center">
+        <Logo variant="compact" dark height={28} />
+      </header>
+      <div className="flex-1 flex items-center justify-center px-4">
+        <div className="w-full max-w-lg space-y-4">
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
         </div>
       </div>
     </div>
   )
 
   const isMock = v.processor === 'mock'
-  const banner = STATUS_BANNER[v.status] ?? STATUS_BANNER.ERROR
+  const cfg = STATUS_CONFIG[v.status] ?? STATUS_CONFIG.ERROR
+  const StatusIcon = cfg.Icon
   const checksTotal = Object.values(v.checks).length
   const checksPassed = Object.values(v.checks).filter(Boolean).length
   const proofUrl = typeof window !== 'undefined' ? window.location.href : ''
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-page flex flex-col">
       {/* Header */}
-      <header className="bg-[#0B1B2B] px-6 py-4">
-        <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
-          <Logo light />
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>Share proof</span>
-            <CopyButton text={proofUrl} iconOnly />
-          </div>
+      <header className="bg-navy-900 h-14 px-6 flex items-center">
+        <div className="max-w-lg mx-auto w-full flex items-center justify-between gap-4">
+          <Logo variant="compact" dark height={28} />
+          <button
+            onClick={() => { navigator.clipboard.writeText(proofUrl).catch(() => {}) }}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+          >
+            <Share2 size={13} strokeWidth={1.5} />
+            Share proof
+          </button>
         </div>
       </header>
 
       {/* Status banner */}
-      <div className={`${banner.bg} border-b-4 ${banner.border} px-6 py-8`}>
-        <div className="max-w-lg mx-auto text-center text-white">
-          <div className="text-5xl font-black mb-2 leading-none">{banner.icon}</div>
-          <div className="text-3xl font-black tracking-wide mb-1">{banner.label}</div>
-          <p className="text-white/70 text-sm mb-3">{banner.sub}</p>
-          <p className="font-semibold text-lg">
+      <div className={`${cfg.bg} border-b ${cfg.border} px-6 py-8`}>
+        <div className="max-w-lg mx-auto text-center">
+          <div className={`mx-auto mb-4 w-14 h-14 rounded-full border-2 ${cfg.border} flex items-center justify-center ${cfg.bg}`}>
+            <StatusIcon size={28} strokeWidth={1.5} className={cfg.iconColor} />
+          </div>
+          <h1 className={`text-2xl font-bold ${cfg.textColor} mb-1`} style={{ letterSpacing: '-0.02em' }}>
+            {cfg.title}
+          </h1>
+          <p className="text-sm text-slate-500 mb-3">{cfg.sub}</p>
+          <p className="font-semibold text-navy-900">
             {v.request.merchant.name} · {v.request.amount} {v.request.asset}
           </p>
-          {v.request.note && <p className="text-white/60 text-sm">{v.request.note}</p>}
-          <div className="mt-3 inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1 text-sm">
-            <span className="font-mono font-bold">{checksPassed}/{checksTotal}</span>
-            <span className="text-white/70">checks passed</span>
+          {v.request.note && (
+            <p className="text-sm text-slate-400 mt-0.5">{v.request.note}</p>
+          )}
+          <div className="mt-3 inline-flex items-center gap-2 bg-surface border border-slate-200 rounded-full px-3 py-1 text-sm">
+            <span className="font-semibold text-navy-900 pp-amount">{checksPassed}/{checksTotal}</span>
+            <span className="text-slate-400">checks passed</span>
           </div>
           {pollingPending && (
-            <p className="mt-3 text-amber-200 text-sm animate-pulse">
-              Waiting for confirmations — checking every 5s…
-            </p>
+            <div className="mt-3 flex items-center justify-center gap-2 text-sm text-pending">
+              <Loader2 size={14} className="animate-spin" />
+              Waiting for confirmations — checking every 5 s
+            </div>
           )}
         </div>
       </div>
 
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-6 space-y-4">
-        {/* Transaction card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Transaction</p>
+
+        {/* Transaction */}
+        <Card className="p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Transaction</p>
           <div className="flex items-center gap-2">
+            <HashText
+              value={v.txHash}
+              start={12}
+              end={8}
+              href={`${explorerBase}${v.txHash}`}
+              showCopy
+            />
             <a
               href={`${explorerBase}${v.txHash}`}
               target="_blank"
               rel="noreferrer"
-              className="font-mono text-xs text-emerald-600 hover:underline truncate flex-1"
+              className="ml-auto text-slate-400 hover:text-navy-900 transition-colors"
+              aria-label="View on explorer"
             >
-              {v.txHash}
+              <ExternalLink size={14} strokeWidth={1.5} />
             </a>
-            <CopyButton text={v.txHash} iconOnly />
           </div>
           {v.blockNumber && (
             <p className="text-xs text-slate-400 mt-1 font-mono">Block #{v.blockNumber}</p>
           )}
           {v.error && (
-            <p className="text-xs text-red-600 mt-2 font-mono bg-red-50 border border-red-200 rounded px-2 py-1">{v.error}</p>
+            <p className="text-xs text-rejected mt-2 font-mono bg-rejected-bg border border-rejected-border rounded-lg px-2 py-1">
+              {v.error}
+            </p>
           )}
-        </div>
+        </Card>
 
         {/* 7 checks */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Verification checks</p>
+        <Card className="p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">Verification checks</p>
           <div className="divide-y divide-slate-100">
-            {CHECK_LABELS.map(({ key, label }) => {
-              const passed = v.checks[key]
-              return (
-                <div key={key} className="flex items-center gap-3 py-2.5 first:pt-1 last:pb-1">
-                  <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                      passed ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'
-                    }`}
-                  >
-                    {passed ? '✓' : '✗'}
-                  </div>
-                  <span className={`text-sm ${passed ? 'text-slate-700' : 'text-red-600'}`}>{label}</span>
-                  <span className="ml-auto font-mono text-xs text-slate-300">{key}</span>
-                </div>
-              )
-            })}
+            {CHECK_LABELS.map(({ key, label }) => (
+              <CheckRow
+                key={key}
+                passed={v.checks[key]}
+                label={label}
+                keyLabel={key}
+                reason={!v.checks[key] ? reasonForKey(key, v.reasons) : undefined}
+              />
+            ))}
           </div>
-          {v.reasons.length > 0 && (
-            <div className="mt-3 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-              <p className="text-xs font-semibold text-red-600 uppercase tracking-wide mb-1">Failure reasons</p>
-              <ul className="list-disc list-inside space-y-0.5">
-                {v.reasons.map((r) => (
-                  <li key={r} className="text-xs text-red-700">{r}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        </Card>
 
-        {/* Circuit decision card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">Circuit decision</p>
+        {/* Circuit decision */}
+        <Card tinted className="p-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">Circuit decision</p>
 
-          <div className="flex items-center gap-3 font-mono text-sm mb-4">
+          {/* Inputs → output → decision */}
+          <div className="flex items-center gap-3 font-mono text-sm mb-4 flex-wrap">
             <div className="text-center">
               <p className="text-xs text-slate-400 mb-0.5">inputs</p>
-              <span className="bg-slate-100 rounded-lg px-2 py-1 font-bold text-[#0B1B2B]">
+              <span className="bg-surface border border-slate-200 rounded-lg px-2.5 py-1 font-bold text-navy-900 text-sm">
                 0x{v.inputsByte.toString(16).padStart(2, '0')}
               </span>
             </div>
-            <span className="text-slate-300 text-lg">→</span>
+            <span className="text-slate-300 text-lg select-none">→</span>
             <div className="text-center">
               <p className="text-xs text-slate-400 mb-0.5">output</p>
-              <span className="bg-slate-100 rounded-lg px-2 py-1 font-bold text-[#0B1B2B]">
+              <span className="bg-surface border border-slate-200 rounded-lg px-2.5 py-1 font-bold text-navy-900 text-sm">
                 {v.outputByte != null ? `0x${v.outputByte.toString(16).padStart(2, '0')}` : '—'}
               </span>
             </div>
-            <span className="text-slate-300 text-lg">→</span>
+            <span className="text-slate-300 text-lg select-none">→</span>
             <div className="text-center">
               <p className="text-xs text-slate-400 mb-0.5">decision</p>
               <StatusBadge status={v.status} />
@@ -291,50 +338,54 @@ export default function VerificationPage() {
           </div>
 
           {isMock ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-700">
+            <div className="bg-pending-bg border border-pending-border rounded-xl px-3 py-2 text-xs text-pending">
               Mock circuit mode — decision computed locally, not on-chain.
             </div>
           ) : (
             <>
-              <div className="text-xs text-slate-400 space-y-0.5 mb-3 font-mono">
-                <p>Processor: <span className="text-slate-600">{v.processor}</span></p>
-                <p>Circuit ID: <span className="text-slate-600">#{v.circuitId}</span></p>
-                {v.evalBlock && <p>Eval at block: <span className="text-slate-600">#{v.evalBlock}</span></p>}
+              <div className="text-xs text-slate-400 space-y-1 mb-3 font-mono">
+                <div className="flex gap-2">
+                  <span className="text-slate-300 w-24 shrink-0">Processor</span>
+                  <HashText value={v.processor} start={8} end={6} showCopy />
+                </div>
+                <p><span className="text-slate-300">Circuit ID</span>  #{v.circuitId}</p>
+                {v.evalBlock && <p><span className="text-slate-300">Eval block</span>  #{v.evalBlock}</p>}
               </div>
 
-              {processor && circuitId ? (
+              {processor && circuitId && (
                 <div>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={handleRerun}
                     disabled={rerunning}
-                    className="bg-[#0B1B2B] hover:bg-[#060f18] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
                   >
                     {rerunning ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                      <>
+                        <Loader2 size={12} className="animate-spin" />
                         Calling circuit…
-                      </span>
-                    ) : 'Re-run circuit on X Layer'}
-                  </button>
+                      </>
+                    ) : 'Re-run on X Layer'}
+                  </Button>
                   {rerunResult && (
                     <p className={`mt-2 text-xs font-mono rounded-lg px-3 py-2 border ${
-                      rerunResult.includes('VALID') && !rerunResult.includes('INVALID')
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      rerunResult.includes('valid') && !rerunResult.includes('invalid')
+                        ? 'bg-verified-bg border-verified-border text-verified'
                         : rerunResult.startsWith('Error')
-                          ? 'bg-red-50 border-red-200 text-red-700'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                          ? 'bg-rejected-bg border-rejected-border text-rejected'
+                          : 'bg-errorstate-bg border-errorstate-border text-errorstate'
                     }`}>
                       {rerunResult}
                     </p>
                   )}
                 </div>
-              ) : null}
+              )}
             </>
           )}
-        </div>
+        </Card>
 
-        {/* Share */}
-        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3">
+        {/* Share proof */}
+        <div className="flex items-center gap-2 bg-surface border border-slate-200 rounded-xl px-4 py-3">
           <span className="text-xs text-slate-400 flex-1 truncate font-mono">{proofUrl}</span>
           <CopyButton text={proofUrl} label="Copy proof link" />
         </div>
