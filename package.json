@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@rollup/wasm-node": "^4.70.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.5",
