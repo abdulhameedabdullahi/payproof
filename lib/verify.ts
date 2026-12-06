@@ -4,11 +4,54 @@ import { prisma } from './prisma'
 import { makePublicClient } from './chain'
 import { packBits, mirrorEval, evalCircuit, type Checks } from './circuit'
 
-const TRANSFER_TOPIC = keccak256(toHex('Transfer(address,address,uint256)'))
+export const TRANSFER_TOPIC = keccak256(toHex('Transfer(address,address,uint256)'))
 const MIN_CONFS = BigInt(process.env.MIN_CONFIRMATIONS ?? '3')
 
-function padAddress(addr: string): string {
+export function padAddress(addr: string): string {
   return ('0x' + addr.replace('0x', '').padStart(64, '0')).toLowerCase()
+}
+
+export interface TransferLog {
+  address: string
+  topics: readonly (string | undefined)[]
+  data: `0x${string}`
+}
+
+export function parseErc20Transfers(
+  logs: readonly TransferLog[],
+  tokenAddress: string,
+  merchantAddress: string,
+): bigint {
+  const tokenAddrLow = tokenAddress.toLowerCase()
+  const merchantPadded = padAddress(merchantAddress.toLowerCase())
+  let total = 0n
+  for (const log of logs) {
+    if (
+      log.address.toLowerCase() === tokenAddrLow &&
+      log.topics[0] === TRANSFER_TOPIC &&
+      log.topics[2]?.toLowerCase() === merchantPadded
+    ) {
+      total += hexToBytes(log.data).reduce((acc, b) => (acc << 8n) | BigInt(b), 0n)
+    }
+  }
+  return total
+}
+
+export function mapStatus(
+  checks: Checks,
+  circuitSaysValid: boolean,
+  mirror: boolean,
+): { status: 'VERIFIED' | 'PENDING' | 'REJECTED' | 'ERROR'; error: string | null } {
+  if (circuitSaysValid !== mirror) {
+    return { status: 'ERROR', error: 'Circuit output and mirror disagree' }
+  }
+  if (circuitSaysValid) {
+    return { status: 'VERIFIED', error: null }
+  }
+  if (!checks.F && checks.A && checks.B && checks.C && checks.D && checks.E && checks.G) {
+    return { status: 'PENDING', error: null }
+  }
+  return { status: 'REJECTED', error: null }
 }
 
 export interface VerifyResult {
@@ -113,20 +156,10 @@ export async function verifyPayment(ref: string, rawTxHash: string): Promise<Ver
     C = receivedBaseUnits >= BigInt(request.amountBaseUnits)
     D = tx.to?.toLowerCase() === merchantAddr && tx.value > 0n
   } else if (request.asset === 'USDT0' && usdt0Addr) {
-    const merchantPadded = padAddress(merchantAddr)
-    for (const log of receipt.logs) {
-      if (
-        log.address.toLowerCase() === usdt0Addr &&
-        log.topics[0] === TRANSFER_TOPIC &&
-        log.topics[2]?.toLowerCase() === merchantPadded
-      ) {
-        const val = hexToBytes(log.data).reduce((acc, b) => (acc << 8n) | BigInt(b), 0n)
-        receivedBaseUnits += val
-        D = true
-      }
-    }
+    receivedBaseUnits = parseErc20Transfers(receipt.logs as TransferLog[], usdt0Addr, merchantAddr)
     B = receivedBaseUnits > 0n
     C = receivedBaseUnits >= BigInt(request.amountBaseUnits)
+    D = receivedBaseUnits > 0n
   }
 
   const F = latestBlock - receipt.blockNumber >= MIN_CONFS
@@ -159,17 +192,9 @@ export async function verifyPayment(ref: string, rawTxHash: string): Promise<Ver
     evalBlock = result.evalBlock
 
     const circuitSaysValid = (outputByte & 1) === 1
-
-    if (circuitSaysValid !== mirror) {
-      status = 'ERROR'
-      error = 'Circuit output and mirror disagree'
-    } else if (circuitSaysValid) {
-      status = 'VERIFIED'
-    } else if (!F && checks.A && checks.B && checks.C && checks.D && checks.E && checks.G) {
-      status = 'PENDING'
-    } else {
-      status = 'REJECTED'
-    }
+    const mapped = mapStatus(checks, circuitSaysValid, mirror)
+    status = mapped.status
+    error = mapped.error
   } catch (err) {
     status = 'ERROR'
     error = String(err)

@@ -24,7 +24,11 @@
     "viem": "^2.21.54",
     "zod": "^3.23.8"
   },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node"
+  },
   "devDependencies": {
+    "@rollup/wasm-node": "^4.70.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.5",
