@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Merchant {
+  id        String           @id @default(cuid())
+  name      String
+  address   String           @unique
+  secret    String           @unique
+  createdAt DateTime         @default(now())
+  requests  PaymentRequest[]
+}
+
+model PaymentRequest {
+  id              String         @id @default(cuid())
+  ref             String         @unique
+  merchantId      String
+  merchant        Merchant       @relation(fields: [merchantId], references: [id])
+  asset           String
+  amount          String
+  amountBaseUnits String
+  note            String?
+  status          String         @default("OPEN")
+  createdAt       DateTime       @default(now())
+  verifications   Verification[]
+}
+
+model Verification {
+  id                String         @id @default(cuid())
+  requestId         String
+  request           PaymentRequest @relation(fields: [requestId], references: [id])
+  txHash            String
+  status            String
+  inputsByte        Int
+  outputByte        Int?
+  checks            Json
+  reasons           Json
+  blockNumber       String?
+  receivedBaseUnits String?
+  processor         String
+  circuitId         String
+  evalBlock         String?
+  error             String?
+  createdAt         DateTime       @default(now())
+}
