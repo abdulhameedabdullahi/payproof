@@ -5,6 +5,7 @@ import { isAddress } from 'viem'
 import { useRouter } from 'next/navigation'
 import { Link2, Send, Shield, CheckCircle2, Database, Share2 } from 'lucide-react'
 import Logo from '@/components/Logo'
+import Footer from '@/components/Footer'
 import Button from '@/components/ui/Button'
 import Input, { Label, FieldError } from '@/components/ui/Input'
 
@@ -29,13 +30,13 @@ const STEPS = [
 const TRUST_POINTS = [
   { icon: Database, title: 'Real transaction data', body: 'Reads directly from X Layer — not from a screenshot or a third-party report.' },
   { icon: Shield, title: 'Public decision rule', body: 'The TapeOut circuit is public. Anyone can verify that the same logic was applied.' },
-  { icon: Share2, title: 'Shareable proof', body: 'Every verified payment gets a permanent proof link you can send to anyone.' },
+  { icon: Share2, title: 'Shareable proof', body: 'Every verified payment gets a shareable proof link you can send to anyone.' },
 ]
 
 const PRICING = [
   { tier: 'Free', price: '₦0', desc: '20 verifications / month', popular: false },
-  { tier: 'Starter', price: '₦3,000', desc: 'Up to 200 verifications / month', popular: true },
-  { tier: 'Business', price: '₦10,000', desc: 'Unlimited verifications', popular: false },
+  { tier: 'Starter', price: '₦3,000', desc: 'Up to 300 verifications / month', popular: true },
+  { tier: 'Business', price: '₦10,000', desc: 'Up to 2,000 verifications / month', popular: false },
   { tier: 'API', price: 'Custom', desc: 'White-label + raw API access', popular: false },
 ]
 
@@ -55,7 +56,6 @@ export default function Home() {
   const [address, setAddress] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [showForm, setShowForm] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -91,7 +91,7 @@ export default function Home() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => { setShowForm(true); setTimeout(() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' }), 50) }}
+            onClick={() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' })}
           >
             For merchants
           </Button>
@@ -116,7 +116,7 @@ export default function Home() {
             <Button
               variant="primary"
               size="lg"
-              onClick={() => { setShowForm(true); setTimeout(() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' }), 50) }}
+              onClick={() => document.getElementById('signup')?.scrollIntoView({ behavior: 'smooth' })}
             >
               Start as merchant — free
             </Button>
@@ -136,7 +136,7 @@ export default function Home() {
                 <span className="text-xs text-slate-400 font-mono ml-auto">PP-7F3A</span>
               </div>
               <div className="mb-4">
-                <p className="text-xs text-slate-400 mb-0.5">Acme Supplies · 125 OKB</p>
+                <p className="text-xs text-slate-400 mb-0.5">Acme Supplies · 0.005 OKB</p>
                 <p className="text-xs font-mono text-slate-400">0x8f3a…91c2</p>
               </div>
               <div className="divide-y divide-slate-100">
@@ -223,7 +223,7 @@ export default function Home() {
             Simple pricing
           </h2>
           <p className="text-slate-500 text-center mb-10 text-sm">No hidden fees. No subscription traps.</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             {PRICING.map(({ tier, price, desc, popular }) => (
               <div
                 key={tier}
@@ -245,6 +245,9 @@ export default function Home() {
               </div>
             ))}
           </div>
+          <p className="text-center text-xs text-slate-400 mt-4">
+            Plans are billed in Naira. Customers pay merchants on X Layer in OKB or USDT0.
+          </p>
         </div>
       </section>
 
@@ -261,62 +264,46 @@ export default function Home() {
             You&apos;ll get a secret dashboard URL — bookmark it.
           </p>
 
-          {!showForm ? (
-            <div className="text-center">
-              <Button variant="primary" size="lg" onClick={() => setShowForm(true)}>
-                Create merchant account
-              </Button>
+          <form
+            onSubmit={handleSubmit}
+            className="bg-page border border-slate-200 rounded-2xl p-6 space-y-4"
+          >
+            <div>
+              <Label htmlFor="business-name">Business name</Label>
+              <Input
+                id="business-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Amina Boutique"
+                required
+              />
             </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="bg-page border border-slate-200 rounded-2xl p-6 space-y-4"
-            >
-              <div>
-                <Label htmlFor="business-name">Business name</Label>
-                <Input
-                  id="business-name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Amina Boutique"
-                  required
-                />
-              </div>
 
-              <div>
-                <Label htmlFor="wallet-address">Your X Layer receiving address</Label>
-                <Input
-                  id="wallet-address"
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value.trim())}
-                  placeholder="0x…"
-                  required
-                  mono
-                />
-                <p className="mt-1 text-xs text-slate-400">Customers will pay to this address</p>
-              </div>
+            <div>
+              <Label htmlFor="wallet-address">Your X Layer receiving address</Label>
+              <Input
+                id="wallet-address"
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value.trim())}
+                placeholder="0x…"
+                required
+                mono
+              />
+              <p className="mt-1 text-xs text-slate-400">Customers will pay to this address</p>
+            </div>
 
-              <FieldError message={error} />
+            <FieldError message={error} />
 
-              <Button type="submit" variant="primary" fullWidth disabled={loading}>
-                {loading ? 'Creating account…' : 'Create merchant account'}
-              </Button>
-            </form>
-          )}
+            <Button type="submit" variant="primary" fullWidth disabled={loading}>
+              {loading ? 'Creating account…' : 'Create merchant account'}
+            </Button>
+          </form>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 py-6 px-6 bg-surface mt-auto">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
-          <Logo variant="compact" height={22} />
-          <span>
-            Decisions made by TapeOut circuit on X Layer · © 2026 PayProof
-          </span>
-        </div>
-      </footer>
+      <Footer circuitId={process.env.NEXT_PUBLIC_PAYPROOF_CIRCUIT_ID} />
     </div>
   )
 }
