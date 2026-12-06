@@ -1,29 +1,41 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from 'next'
+import { Inter, JetBrains_Mono } from 'next/font/google'
+import './globals.css'
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const inter = Inter({
+  variable: '--font-inter',
+  subsets: ['latin'],
+  display: 'swap',
+})
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains',
+  subsets: ['latin'],
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: "PayProof — Stop trusting screenshots",
-  description: "Verify X Layer payments on-chain. The transaction is the proof.",
-};
+  title: 'PayProof — Stop trusting screenshots',
+  description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+  openGraph: {
+    title: 'PayProof — Stop trusting screenshots',
+    description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'PayProof — Stop trusting screenshots',
+    description: 'Verify X Layer payments on-chain. The transaction is the proof.',
+  },
+  icons: { icon: '/logo.svg' },
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} h-full`}>
+      <body className="min-h-full flex flex-col bg-slate-50 text-[#0B1B2B] antialiased font-sans">
+        {children}
+      </body>
     </html>
-  );
+  )
 }
