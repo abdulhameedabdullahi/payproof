@@ -256,6 +256,12 @@ function TapeOutInner() {
     })
   }
 
+  // ── step 3a: force-skip mint (supply cap exhausted) ───────────────────────
+  function forceMintSkip() {
+    setMintSkipped(true)
+    setStep(3)
+  }
+
   // ── step 3: mint 12 NAND ──────────────────────────────────────────────────
   async function mintNand() {
     await run(async () => {
@@ -394,7 +400,8 @@ function TapeOutInner() {
   const totalCost  = mintCost !== null && tapeoutFee !== null
     ? (needMint ? mintCost + tapeoutFee : tapeoutFee)
     : null
-  const balanceLow = okbBal !== null && totalCost !== null && okbBal < totalCost
+  // Only block on balance if we haven't decided to skip minting
+  const balanceLow = okbBal !== null && totalCost !== null && okbBal < totalCost && !mintSkipped
 
   const envText = circuitId !== null ? [
     `TAPEOUT_PROCESSOR_ADDRESS=${PROCESSOR}`,
@@ -527,7 +534,12 @@ function TapeOutInner() {
               </div>
 
               {mintSkipped && (
-                <p className="text-sm text-verified mb-3">Skipped — balance already ≥ 12 NAND gates.</p>
+                <p className="text-sm mb-3">
+                  {nandBal !== null && nandBal >= 12n
+                    ? <span className="text-verified">Skipped — balance already ≥ 12 NAND gates.</span>
+                    : <span className="text-pending">Skipped (supply cap) — tapeout simulation will check if gates are required.</span>
+                  }
+                </p>
               )}
               {mintHash && (
                 <div className="mb-3 text-sm flex items-center gap-2">
@@ -537,18 +549,27 @@ function TapeOutInner() {
               )}
 
               {step === 2 && (
-                <div>
-                  <p className="text-xs text-slate-400 mb-3">
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-400">
                     Calls <code className="text-navy-700">transistors.mint(0, 12)</code> with value{' '}
                     <code className="text-navy-700">
                       {mintCost !== null ? `${formatEther(mintCost)} OKB` : '…'}
                     </code>
-                    {nandBal !== null && nandBal >= 12n && ' — but your balance is ≥ 12 so it will be skipped.'}
+                    {nandBal !== null && nandBal >= 12n && ' — balance ≥ 12, will be skipped.'}
                   </p>
-                  <Button variant="primary" size="md" onClick={mintNand} disabled={loading}>
-                    {loading ? <><Loader2 size={14} className="animate-spin" />Minting…</> :
-                     (nandBal !== null && nandBal >= 12n) ? 'Skip (balance ≥ 12)' : 'Mint 12 NAND gates'}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="primary" size="md" onClick={mintNand} disabled={loading}>
+                      {loading ? <><Loader2 size={14} className="animate-spin" />Minting…</> :
+                       (nandBal !== null && nandBal >= 12n) ? 'Skip (balance ≥ 12)' : 'Mint 12 NAND gates'}
+                    </Button>
+                    <Button variant="secondary" size="md" onClick={forceMintSkip} disabled={loading}>
+                      Skip mint — try tapeout anyway
+                    </Button>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Use "Skip mint" if the supply cap is exhausted. The tapeout simulation will
+                    reveal whether NAND gates are actually required.
+                  </p>
                 </div>
               )}
             </Card>

@@ -11,20 +11,12 @@ export default function CheckRow({ passed, label, reason, keyLabel }: CheckRowPr
   return (
     <div className="flex items-start gap-3 py-2.5 first:pt-1 last:pb-1">
       {passed ? (
-        <CheckCircle2
-          size={18}
-          strokeWidth={1.75}
-          className="text-brandgreen shrink-0 mt-0.5"
-        />
+        <CheckCircle2 size={18} strokeWidth={1.75} className="text-brandgreen shrink-0 mt-0.5" />
       ) : (
-        <XCircle
-          size={18}
-          strokeWidth={1.75}
-          className="text-rejected shrink-0 mt-0.5"
-        />
+        <XCircle size={18} strokeWidth={1.75} className="text-rejected shrink-0 mt-0.5" />
       )}
       <div className="flex-1 min-w-0">
-        <span className={`text-sm ${passed ? 'text-slate-700' : 'text-rejected'}`}>
+        <span className={`text-sm ${passed ? 'text-txt-soft' : 'text-rejected'}`}>
           {label}
         </span>
         {reason && (
@@ -32,7 +24,7 @@ export default function CheckRow({ passed, label, reason, keyLabel }: CheckRowPr
         )}
       </div>
       {keyLabel && (
-        <span className="ml-auto font-mono text-xs text-slate-300 shrink-0">{keyLabel}</span>
+        <span className="ml-auto font-mono text-xs text-muted shrink-0">{keyLabel}</span>
       )}
     </div>
   )

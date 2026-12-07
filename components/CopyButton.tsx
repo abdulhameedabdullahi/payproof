@@ -24,15 +24,14 @@ export default function CopyButton({ text, label, iconOnly = false }: CopyButton
     return (
       <button
         onClick={copy}
-        className="shrink-0 p-1.5 rounded-md text-slate-400 hover:text-navy-900 hover:bg-navy-50 transition-colors"
+        className="shrink-0 p-1.5 rounded-md text-muted hover:text-txt hover:bg-tinted transition-colors"
         title={copied ? 'Copied!' : 'Copy'}
         aria-label={copied ? 'Copied!' : 'Copy'}
       >
-        {copied ? (
-          <Check size={14} strokeWidth={2} />
-        ) : (
-          <Copy size={14} strokeWidth={1.5} />
-        )}
+        {copied
+          ? <Check size={14} strokeWidth={2} className="text-brandgreen" />
+          : <Copy size={14} strokeWidth={1.5} />
+        }
       </button>
     )
   }
@@ -40,12 +39,12 @@ export default function CopyButton({ text, label, iconOnly = false }: CopyButton
   return (
     <button
       onClick={copy}
-      className="shrink-0 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-navy-900 hover:bg-navy-50 transition-colors px-2 py-1 rounded-md"
+      className="shrink-0 inline-flex items-center gap-1 text-xs text-muted hover:text-txt hover:bg-tinted transition-colors px-2 py-1 rounded-md"
       title="Copy"
     >
       {copied ? (
         <>
-          <Check size={12} strokeWidth={2} />
+          <Check size={12} strokeWidth={2} className="text-brandgreen" />
           {label ? 'Copied!' : 'Copied'}
         </>
       ) : (

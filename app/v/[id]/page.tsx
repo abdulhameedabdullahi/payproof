@@ -11,6 +11,7 @@ import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
 import StatusBadge from '@/components/StatusBadge'
 import Footer from '@/components/Footer'
+import ThemeToggle from '@/components/ThemeToggle'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import CheckRow from '@/components/ui/CheckRow'
@@ -191,14 +192,20 @@ export default function VerificationPage() {
 
   if (error) return (
     <div className="min-h-screen bg-page flex items-center justify-center p-4">
-      <p className="text-rejected font-medium">{error}</p>
+      <div className="text-center">
+        <p className="text-rejected font-medium mb-2">{error}</p>
+        <a href="/" className="text-sm text-muted hover:text-txt underline underline-offset-2">
+          Go home
+        </a>
+      </div>
     </div>
   )
 
   if (!v) return (
     <div className="min-h-screen bg-page flex flex-col">
-      <header className="bg-navy-900 h-14 px-6 flex items-center">
+      <header className="bg-navy-900 h-14 px-6 flex items-center justify-between">
         <Logo variant="compact" dark height={28} />
+        <ThemeToggle className="text-slate-400 hover:text-white hover:bg-white/10" />
       </header>
       <div className="flex-1 flex items-center justify-center px-4">
         <div className="w-full max-w-lg space-y-4">
@@ -223,13 +230,16 @@ export default function VerificationPage() {
       <header className="bg-navy-900 h-14 px-6 flex items-center">
         <div className="max-w-lg mx-auto w-full flex items-center justify-between gap-4">
           <Logo variant="compact" dark height={28} />
-          <button
-            onClick={() => { navigator.clipboard.writeText(proofUrl).catch(() => {}) }}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-          >
-            <Share2 size={13} strokeWidth={1.5} />
-            Share proof
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { navigator.clipboard.writeText(proofUrl).catch(() => {}) }}
+              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+            >
+              <Share2 size={13} strokeWidth={1.5} />
+              Share proof
+            </button>
+            <ThemeToggle className="text-slate-400 hover:text-white hover:bg-white/10" />
+          </div>
         </div>
       </header>
 
@@ -242,16 +252,16 @@ export default function VerificationPage() {
           <h1 className={`text-2xl font-bold ${cfg.textColor} mb-1`} style={{ letterSpacing: '-0.02em' }}>
             {cfg.title}
           </h1>
-          <p className="text-sm text-slate-500 mb-3">{cfg.sub}</p>
-          <p className="font-semibold text-navy-900">
+          <p className="text-sm text-muted mb-3">{cfg.sub}</p>
+          <p className="font-semibold text-txt">
             {v.request.merchant.name} · {v.request.amount} {v.request.asset}
           </p>
           {v.request.note && (
-            <p className="text-sm text-slate-400 mt-0.5">{v.request.note}</p>
+            <p className="text-sm text-muted mt-0.5">{v.request.note}</p>
           )}
-          <div className="mt-3 inline-flex items-center gap-2 bg-surface border border-slate-200 rounded-full px-3 py-1 text-sm">
-            <span className="font-semibold text-navy-900 pp-amount">{checksPassed}/{checksTotal}</span>
-            <span className="text-slate-400">checks passed</span>
+          <div className="mt-3 inline-flex items-center gap-2 bg-surface border border-edge rounded-full px-3 py-1 text-sm">
+            <span className="font-semibold text-txt pp-amount">{checksPassed}/{checksTotal}</span>
+            <span className="text-muted">checks passed</span>
           </div>
           {pollingPending && (
             <div className="mt-3 flex items-center justify-center gap-2 text-sm text-pending">
@@ -318,21 +328,21 @@ export default function VerificationPage() {
           {/* Inputs → output → decision */}
           <div className="flex items-center gap-3 font-mono text-sm mb-4 flex-wrap">
             <div className="text-center">
-              <p className="text-xs text-slate-400 mb-0.5">inputs</p>
-              <span className="bg-surface border border-slate-200 rounded-lg px-2.5 py-1 font-bold text-navy-900 text-sm">
+              <p className="text-xs text-muted mb-0.5">inputs</p>
+              <span className="bg-page border border-edge rounded-lg px-2.5 py-1 font-bold text-txt text-sm">
                 0x{v.inputsByte.toString(16).padStart(2, '0')}
               </span>
             </div>
-            <span className="text-slate-300 text-lg select-none">→</span>
+            <span className="text-muted text-lg select-none">→</span>
             <div className="text-center">
-              <p className="text-xs text-slate-400 mb-0.5">output</p>
-              <span className="bg-surface border border-slate-200 rounded-lg px-2.5 py-1 font-bold text-navy-900 text-sm">
+              <p className="text-xs text-muted mb-0.5">output</p>
+              <span className="bg-page border border-edge rounded-lg px-2.5 py-1 font-bold text-txt text-sm">
                 {v.outputByte != null ? `0x${v.outputByte.toString(16).padStart(2, '0')}` : '—'}
               </span>
             </div>
-            <span className="text-slate-300 text-lg select-none">→</span>
+            <span className="text-muted text-lg select-none">→</span>
             <div className="text-center">
-              <p className="text-xs text-slate-400 mb-0.5">decision</p>
+              <p className="text-xs text-muted mb-0.5">decision</p>
               <StatusBadge status={v.status} />
             </div>
           </div>
@@ -343,13 +353,13 @@ export default function VerificationPage() {
             </div>
           ) : (
             <>
-              <div className="text-xs text-slate-400 space-y-1 mb-3 font-mono">
+              <div className="text-xs text-muted space-y-1 mb-3 font-mono">
                 <div className="flex gap-2">
-                  <span className="text-slate-300 w-24 shrink-0">Processor</span>
+                  <span className="text-muted w-24 shrink-0">Processor</span>
                   <HashText value={v.processor} start={8} end={6} showCopy />
                 </div>
-                <p><span className="text-slate-300">Circuit ID</span>  #{v.circuitId}</p>
-                {v.evalBlock && <p><span className="text-slate-300">Eval block</span>  #{v.evalBlock}</p>}
+                <p><span className="text-muted">Circuit ID</span>  #{v.circuitId}</p>
+                {v.evalBlock && <p><span className="text-muted">Eval block</span>  #{v.evalBlock}</p>}
               </div>
 
               {processor && circuitId && (
@@ -385,8 +395,8 @@ export default function VerificationPage() {
         </Card>
 
         {/* Share proof */}
-        <div className="flex items-center gap-2 bg-surface border border-slate-200 rounded-xl px-4 py-3">
-          <span className="text-xs text-slate-400 flex-1 truncate font-mono">{proofUrl}</span>
+        <div className="flex items-center gap-2 bg-surface border border-edge rounded-xl px-4 py-3">
+          <span className="text-xs text-muted flex-1 truncate font-mono">{proofUrl}</span>
           <CopyButton text={proofUrl} label="Copy proof link" />
         </div>
       </main>

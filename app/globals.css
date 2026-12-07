@@ -1,67 +1,76 @@
 @import "tailwindcss";
 
-/* PayProof brand tokens v2 */
-:root {
-  --pp-navy-900: #0B1730;
-  --pp-navy-700: #1A2D52;
-  --pp-navy-500: #475A80;
-  --pp-navy-100: #DCE3EF;
-  --pp-navy-50:  #EEF2F8;
-  --pp-green-500: #22C55E;
-  --pp-bg: #F8FAFC;
-  --pp-surface: #FFFFFF;
-  --pp-subtle: #F1F5F9;
-  --pp-border: #E2E8F0;
-  --pp-border-strong: #CBD5E1;
-  --pp-text: #0F172A;
-  --pp-muted: #64748B;
-  --pp-verified: #15803D;  --pp-verified-bg: #F0FDF4;  --pp-verified-border: #BBF7D0;
-  --pp-pending:  #B45309;  --pp-pending-bg:  #FFFBEB;  --pp-pending-border:  #FDE68A;
-  --pp-rejected: #B91C1C;  --pp-rejected-bg: #FEF2F2;  --pp-rejected-border: #FECACA;
-  --pp-error:    #475569;  --pp-error-bg:    #F1F5F9;  --pp-error-border:    #CBD5E1;
-  --pp-shadow-card: 0 1px 2px rgba(11, 23, 48, 0.04), 0 4px 16px rgba(11, 23, 48, 0.05);
-  --pp-focus: 0 0 0 3px rgba(11, 23, 48, 0.25);
-}
+/* ── Dark variant — class-based ──────────────────────────────────────────────── */
+@variant dark (&:where(.dark, .dark *));
 
+/* ── Fixed brand colours (always the same, inlined into utilities) ───────────── */
 @theme inline {
-  /* Brand colors */
-  --color-navy-50: #EEF2F8;
+  --color-navy-50:  #EEF2F8;
   --color-navy-100: #DCE3EF;
   --color-navy-500: #475A80;
   --color-navy-700: #1A2D52;
   --color-navy-900: #0B1730;
   --color-brandgreen: #22C55E;
-
-  /* Status colors — always used with an icon + label */
-  --color-verified: #15803D;
-  --color-verified-bg: #F0FDF4;
-  --color-verified-border: #BBF7D0;
-  --color-pending: #B45309;
-  --color-pending-bg: #FFFBEB;
-  --color-pending-border: #FDE68A;
-  --color-rejected: #B91C1C;
-  --color-rejected-bg: #FEF2F2;
-  --color-rejected-border: #FECACA;
-  --color-errorstate: #475569;
-  --color-errorstate-bg: #F1F5F9;
-  --color-errorstate-border: #CBD5E1;
-
-  /* Neutrals */
-  --color-page: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-muted: #64748B;
-
-  /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Elevation */
   --shadow-card: 0 1px 2px rgba(11,23,48,0.04), 0 4px 16px rgba(11,23,48,0.05);
 }
 
+/* ── Adaptive semantic tokens (CSS vars → dark mode overrides them) ──────────── */
+@theme {
+  --color-page:               #F8FAFC;
+  --color-surface:            #FFFFFF;
+  --color-tinted:             #EEF2F8;
+  --color-txt:                #0F172A;
+  --color-txt-soft:           #334155;
+  --color-muted:              #64748B;
+  --color-edge:               #E2E8F0;
+  --color-verified:           #15803D;
+  --color-verified-bg:        #F0FDF4;
+  --color-verified-border:    #BBF7D0;
+  --color-pending:            #B45309;
+  --color-pending-bg:         #FFFBEB;
+  --color-pending-border:     #FDE68A;
+  --color-rejected:           #B91C1C;
+  --color-rejected-bg:        #FEF2F2;
+  --color-rejected-border:    #FECACA;
+  --color-errorstate:         #475569;
+  --color-errorstate-bg:      #F1F5F9;
+  --color-errorstate-border:  #CBD5E1;
+}
+
+/* ── Dark mode overrides ──────────────────────────────────────────────────────── */
+html.dark {
+  --color-page:               #0D1117;
+  --color-surface:            #161B22;
+  --color-tinted:             #1E2D3D;
+  --color-txt:                #E2E8F0;
+  --color-txt-soft:           #CBD5E1;
+  --color-muted:              #94A3B8;
+  --color-edge:               #30363D;
+  --color-verified:           #4ADE80;
+  --color-verified-bg:        #052E16;
+  --color-verified-border:    #166534;
+  --color-pending:            #FCD34D;
+  --color-pending-bg:         #1C1708;
+  --color-pending-border:     #854D0E;
+  --color-rejected:           #FCA5A5;
+  --color-rejected-bg:        #1C0808;
+  --color-rejected-border:    #991B1B;
+  --color-errorstate:         #94A3B8;
+  --color-errorstate-bg:      #1E293B;
+  --color-errorstate-border:  #334155;
+  --pp-shadow-card:           0 2px 8px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.3);
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────────── */
+:root {
+  --pp-shadow-card: 0 1px 2px rgba(11,23,48,0.04), 0 4px 16px rgba(11,23,48,0.06);
+}
+
 body {
-  background: var(--pp-bg);
-  color: var(--pp-text);
+  background: var(--color-page);
+  color: var(--color-txt);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
@@ -70,6 +79,9 @@ body {
   outline: 3px solid rgba(11, 23, 48, 0.25);
   outline-offset: 2px;
   border-radius: 4px;
+}
+html.dark *:focus-visible {
+  outline-color: rgba(226, 232, 240, 0.4);
 }
 
 .pp-amount {

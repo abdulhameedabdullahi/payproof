@@ -4,6 +4,6 @@ interface SkeletonProps {
 
 export default function Skeleton({ className = '' }: SkeletonProps) {
   return (
-    <div className={`animate-pulse bg-slate-200 rounded-lg ${className}`} />
+    <div className={`animate-pulse bg-edge rounded-lg ${className}`} />
   )
 }

@@ -6,6 +6,7 @@ import { Shield } from 'lucide-react'
 import { formatAddress } from '@/lib/address'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
+import ThemeToggle from '@/components/ThemeToggle'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import Input, { Label, FieldError } from '@/components/ui/Input'
@@ -99,14 +100,20 @@ export default function PayPage() {
 
   if (error) return (
     <div className="min-h-screen bg-page flex items-center justify-center p-4">
-      <p className="text-rejected font-medium">{error}</p>
+      <div className="text-center">
+        <p className="text-rejected font-medium mb-2">{error}</p>
+        <a href="/" className="text-sm text-muted hover:text-txt underline underline-offset-2">
+          Go home
+        </a>
+      </div>
     </div>
   )
 
   if (!request) return (
     <div className="min-h-screen bg-page flex flex-col">
-      <header className="bg-navy-900 h-14 px-6 flex items-center">
+      <header className="bg-navy-900 h-14 px-6 flex items-center justify-between">
         <Logo variant="compact" dark height={28} />
+        <ThemeToggle className="text-slate-400 hover:text-white hover:bg-white/10" />
       </header>
       <div className="flex-1 flex items-center justify-center px-4">
         <div className="w-full max-w-sm space-y-3">
@@ -121,8 +128,9 @@ export default function PayPage() {
   return (
     <div className="min-h-screen bg-page flex flex-col">
       <header className="bg-navy-900 h-14 px-6 flex items-center">
-        <div className="max-w-sm mx-auto w-full">
+        <div className="max-w-sm mx-auto w-full flex items-center justify-between">
           <Logo variant="compact" dark height={28} />
+          <ThemeToggle className="text-slate-400 hover:text-white hover:bg-white/10" />
         </div>
       </header>
 
@@ -135,44 +143,44 @@ export default function PayPage() {
                 Payment request
               </p>
               <div className="inline-flex items-center gap-2 mb-3">
-                <Shield size={18} strokeWidth={1.5} className="text-navy-700" />
-                <span className="font-semibold text-navy-900">{request.merchant.name}</span>
+                <Shield size={18} strokeWidth={1.5} className="text-navy-700 dark:text-navy-500" />
+                <span className="font-semibold text-txt">{request.merchant.name}</span>
               </div>
               <div className="mt-1">
-                <p className="text-4xl font-bold text-navy-900 pp-amount leading-none">
+                <p className="text-4xl font-bold text-txt pp-amount leading-none">
                   {request.amount}
                 </p>
-                <p className="text-lg font-semibold text-slate-500 mt-1">{request.asset}</p>
+                <p className="text-lg font-semibold text-muted mt-1">{request.asset}</p>
               </div>
               {request.note && (
-                <p className="text-sm text-slate-400 mt-2">{request.note}</p>
+                <p className="text-sm text-muted mt-2">{request.note}</p>
               )}
             </div>
 
             {/* Network badge */}
             <div className="flex justify-center mb-4">
-              <span className="inline-flex items-center text-xs font-semibold text-navy-700 bg-navy-50 border border-navy-100 px-3 py-1 rounded-full">
+              <span className="inline-flex items-center text-xs font-semibold text-navy-700 dark:text-navy-500 bg-tinted border border-edge px-3 py-1 rounded-full">
                 X Layer · chain 196
               </span>
             </div>
 
-            <hr className="border-slate-100 mb-4" />
+            <hr className="border-edge mb-4" />
 
             {/* Pay-to address */}
-            <div className="bg-page border border-slate-200 rounded-xl p-3 mb-4">
+            <div className="bg-page border border-edge rounded-xl p-3 mb-4">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted">
                   Send to
                 </p>
                 <button
                   onClick={() => setAddrFmt(f => f === 'hex' ? 'xko' : 'hex')}
-                  className="text-xs text-navy-500 hover:text-navy-900 font-medium transition-colors"
+                  className="text-xs text-navy-500 hover:text-txt font-medium transition-colors"
                 >
                   Show as {addrFmt === 'hex' ? 'XKO' : '0x'}
                 </button>
               </div>
               <div className="flex items-start gap-1">
-                <span className="font-mono text-xs text-slate-700 break-all flex-1 leading-relaxed">
+                <span className="font-mono text-xs text-txt-soft break-all flex-1 leading-relaxed">
                   {formatAddress(request.merchant.address, addrFmt)}
                 </span>
                 <CopyButton text={formatAddress(request.merchant.address, addrFmt)} iconOnly />
@@ -211,7 +219,7 @@ export default function PayPage() {
                   mono
                   className="mb-1"
                 />
-                <p className="text-xs text-slate-400 mb-3">
+                <p className="text-xs text-muted mb-3">
                   After sending, copy the tx hash from your wallet and paste it here.
                 </p>
                 <FieldError message={verifyError} />
@@ -233,7 +241,7 @@ export default function PayPage() {
             )}
           </Card>
 
-          <p className="text-center text-xs text-slate-400">
+          <p className="text-center text-xs text-muted">
             PayProof reads the actual on-chain transaction — not a screenshot.
           </p>
         </div>

@@ -33,16 +33,13 @@ export default function HashText({
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="font-mono text-xs text-navy-900 hover:underline underline-offset-2"
+          className="font-mono text-xs text-txt hover:underline underline-offset-2"
           title={value}
         >
           {display}
         </a>
       ) : (
-        <span
-          className="font-mono text-xs text-slate-700 select-all"
-          title={value}
-        >
+        <span className="font-mono text-xs text-txt-soft select-all" title={value}>
           {display}
         </span>
       )}
