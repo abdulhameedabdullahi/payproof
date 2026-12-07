@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Shield } from 'lucide-react'
+import { formatAddress } from '@/lib/address'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
 import Button from '@/components/ui/Button'
@@ -27,6 +28,7 @@ export default function PayPage() {
 
   const [request, setRequest] = useState<PayRequest | null>(null)
   const [error, setError] = useState('')
+  const [addrFmt, setAddrFmt] = useState<'hex' | 'xko'>('hex')
   const [txHash, setTxHash] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [verifyError, setVerifyError] = useState('')
@@ -158,14 +160,22 @@ export default function PayPage() {
 
             {/* Pay-to address */}
             <div className="bg-page border border-slate-200 rounded-xl p-3 mb-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-                Send to
-              </p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                  Send to
+                </p>
+                <button
+                  onClick={() => setAddrFmt(f => f === 'hex' ? 'xko' : 'hex')}
+                  className="text-xs text-navy-500 hover:text-navy-900 font-medium transition-colors"
+                >
+                  Show as {addrFmt === 'hex' ? 'XKO' : '0x'}
+                </button>
+              </div>
               <div className="flex items-start gap-1">
                 <span className="font-mono text-xs text-slate-700 break-all flex-1 leading-relaxed">
-                  {request.merchant.address}
+                  {formatAddress(request.merchant.address, addrFmt)}
                 </span>
-                <CopyButton text={request.merchant.address} iconOnly />
+                <CopyButton text={formatAddress(request.merchant.address, addrFmt)} iconOnly />
               </div>
             </div>
 

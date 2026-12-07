@@ -1,28 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { isAddress } from 'viem'
 import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
+import { normalizeAddress } from '@/lib/address'
 
 const schema = z.object({
   name: z.string().min(1).max(100),
-  address: z.string().refine((v) => isAddress(v), { message: 'Invalid X Layer address' }),
+  address: z.string().transform((v, ctx) => {
+    try {
+      return normalizeAddress(v)
+    } catch (e) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: e instanceof Error ? e.message : 'Invalid address' })
+      return z.NEVER
+    }
+  }),
 })
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const { name, address } = schema.parse(body)
-    const normalizedAddr = address.toLowerCase()
 
-    const existing = await prisma.merchant.findUnique({ where: { address: normalizedAddr } })
+    const existing = await prisma.merchant.findUnique({ where: { address } })
     if (existing) {
       return NextResponse.json({ error: 'Address already registered' }, { status: 409 })
     }
 
     const secret = randomBytes(32).toString('hex')
     const merchant = await prisma.merchant.create({
-      data: { name, address: normalizedAddr, secret },
+      data: { name, address, secret },
     })
 
     return NextResponse.json({ merchantId: merchant.id, secret }, { status: 201 })

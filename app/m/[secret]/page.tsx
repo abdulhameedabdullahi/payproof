@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { FileText, ExternalLink, Plus, X } from 'lucide-react'
+import { formatAddress } from '@/lib/address'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
 import StatusBadge from '@/components/StatusBadge'
@@ -64,6 +65,7 @@ export default function Dashboard() {
 
   const [merchant, setMerchant] = useState<Merchant | null>(null)
   const [error, setError] = useState('')
+  const [addrFmt, setAddrFmt] = useState<'hex' | 'xko'>('hex')
   const [showNewRequest, setShowNewRequest] = useState(false)
   const [amount, setAmount] = useState('')
   const [asset, setAsset] = useState('OKB')
@@ -157,10 +159,19 @@ export default function Dashboard() {
             <span className="text-white font-semibold text-sm truncate max-w-[140px]">
               {merchant.name}
             </span>
-            <span className="hidden sm:block font-mono text-xs text-slate-400 shrink-0">
-              {merchant.address.slice(0, 6)}…{merchant.address.slice(-4)}
-            </span>
-            <CopyButton text={merchant.address} iconOnly />
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-xs text-slate-400">
+                {formatAddress(merchant.address, addrFmt).slice(0, addrFmt === 'hex' ? 6 : 7)}…{merchant.address.slice(-4)}
+              </span>
+              <button
+                onClick={() => setAddrFmt(f => f === 'hex' ? 'xko' : 'hex')}
+                title={addrFmt === 'hex' ? 'Show as XKO' : 'Show as 0x'}
+                className="text-[10px] font-semibold text-slate-500 hover:text-slate-200 bg-navy-700 hover:bg-navy-700/80 px-1.5 py-0.5 rounded transition-colors"
+              >
+                {addrFmt === 'hex' ? 'XKO' : '0x'}
+              </button>
+              <CopyButton text={formatAddress(merchant.address, addrFmt)} iconOnly />
+            </div>
           </div>
         </div>
       </header>

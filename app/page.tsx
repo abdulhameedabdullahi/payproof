@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isAddress } from 'viem'
+import { normalizeAddress } from '@/lib/address'
 import { useRouter } from 'next/navigation'
 import { Link2, Send, Shield, CheckCircle2, Database, Share2 } from 'lucide-react'
 import Logo from '@/components/Logo'
@@ -60,8 +60,11 @@ export default function Home() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (!isAddress(address)) {
-      setError('Enter a valid X Layer address (0x…)')
+    let normalizedAddr: string
+    try {
+      normalizedAddr = normalizeAddress(address)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Enter a valid X Layer address (0x… or XKO…)')
       return
     }
     setLoading(true)
@@ -69,7 +72,7 @@ export default function Home() {
       const res = await fetch('/api/merchants', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), address }),
+        body: JSON.stringify({ name: name.trim(), address: normalizedAddr }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? 'Something went wrong'); return }
@@ -287,11 +290,11 @@ export default function Home() {
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value.trim())}
-                placeholder="0x…"
+                placeholder="0x… or XKO…"
                 required
                 mono
               />
-              <p className="mt-1 text-xs text-slate-400">Customers will pay to this address</p>
+              <p className="mt-1 text-xs text-slate-400">Accepts 0x or XKO prefix — customers will pay to this address</p>
             </div>
 
             <FieldError message={error} />
