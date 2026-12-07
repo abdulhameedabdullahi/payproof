@@ -13,7 +13,8 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy",
-    "smoke": "npx tsx scripts/smoke-eval.ts"
+    "smoke": "npx tsx scripts/smoke-eval.ts",
+    "find-selectors": "npx tsx scripts/find-selectors.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
