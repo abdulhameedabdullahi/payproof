@@ -35,9 +35,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result)
   } catch (err) {
     if (err instanceof z.ZodError) {
-      return NextResponse.json({ error: err.errors }, { status: 400 })
+      return NextResponse.json({ error: err.errors[0]?.message ?? 'Validation error' }, { status: 400 })
     }
+    console.error('[POST /api/verify]', err)
     const msg = err instanceof Error ? err.message : String(err)
-    return NextResponse.json({ error: msg }, { status: 400 })
+    return NextResponse.json({ error: msg }, { status: 500 })
   }
 }

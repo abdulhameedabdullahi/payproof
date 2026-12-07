@@ -17,7 +17,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ sec
     })
     if (!merchant) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json(merchant)
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch (err) {
+    console.error('[GET /api/merchants/:secret]', err)
+    return NextResponse.json({ error: 'Failed to load dashboard — please try again' }, { status: 500 })
   }
 }

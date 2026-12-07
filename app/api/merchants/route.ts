@@ -28,8 +28,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ merchantId: merchant.id, secret }, { status: 201 })
   } catch (err) {
     if (err instanceof z.ZodError) {
-      return NextResponse.json({ error: err.errors }, { status: 400 })
+      return NextResponse.json({ error: err.errors[0]?.message ?? 'Validation error' }, { status: 400 })
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('[POST /api/merchants]', err)
+    return NextResponse.json({ error: 'Failed to create merchant — please try again' }, { status: 500 })
   }
 }

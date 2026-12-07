@@ -10,7 +10,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ref
     })
     if (!request) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json(request)
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch (err) {
+    console.error('[GET /api/requests/:ref]', err)
+    return NextResponse.json({ error: 'Failed to load payment request' }, { status: 500 })
   }
 }

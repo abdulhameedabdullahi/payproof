@@ -44,8 +44,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ref: request.ref, id: request.id }, { status: 201 })
   } catch (err) {
     if (err instanceof z.ZodError) {
-      return NextResponse.json({ error: err.errors }, { status: 400 })
+      return NextResponse.json({ error: err.errors[0]?.message ?? 'Validation error' }, { status: 400 })
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('[POST /api/requests]', err)
+    return NextResponse.json({ error: 'Failed to create request — please try again' }, { status: 500 })
   }
 }

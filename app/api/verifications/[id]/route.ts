@@ -10,7 +10,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     })
     if (!v) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json(v)
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch (err) {
+    console.error('[GET /api/verifications/:id]', err)
+    return NextResponse.json({ error: 'Failed to load verification' }, { status: 500 })
   }
 }
