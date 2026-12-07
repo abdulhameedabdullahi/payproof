@@ -233,7 +233,7 @@ export default function VerificationPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => { navigator.clipboard.writeText(proofUrl).catch(() => {}) }}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white transition-colors"
             >
               <Share2 size={13} strokeWidth={1.5} />
               Share proof
@@ -276,7 +276,7 @@ export default function VerificationPage() {
 
         {/* Transaction */}
         <Card className="p-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Transaction</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-2">Transaction</p>
           <div className="flex items-center gap-2">
             <HashText
               value={v.txHash}
@@ -289,14 +289,14 @@ export default function VerificationPage() {
               href={`${explorerBase}${v.txHash}`}
               target="_blank"
               rel="noreferrer"
-              className="ml-auto text-slate-400 hover:text-navy-900 transition-colors"
+              className="ml-auto text-muted hover:text-txt transition-colors"
               aria-label="View on explorer"
             >
               <ExternalLink size={14} strokeWidth={1.5} />
             </a>
           </div>
           {v.blockNumber && (
-            <p className="text-xs text-slate-400 mt-1 font-mono">Block #{v.blockNumber}</p>
+            <p className="text-xs text-muted mt-1 font-mono">Block #{v.blockNumber}</p>
           )}
           {v.error && (
             <p className="text-xs text-rejected mt-2 font-mono bg-rejected-bg border border-rejected-border rounded-lg px-2 py-1">
@@ -307,7 +307,7 @@ export default function VerificationPage() {
 
         {/* 7 checks */}
         <Card className="p-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">Verification checks</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-1">Verification checks</p>
           <div className="divide-y divide-slate-100">
             {CHECK_LABELS.map(({ key, label }) => (
               <CheckRow
@@ -323,7 +323,7 @@ export default function VerificationPage() {
 
         {/* Circuit decision */}
         <Card tinted className="p-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">Circuit decision</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-3">Circuit decision</p>
 
           {/* Inputs → output → decision */}
           <div className="flex items-center gap-3 font-mono text-sm mb-4 flex-wrap">

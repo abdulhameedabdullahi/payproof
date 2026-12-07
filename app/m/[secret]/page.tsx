@@ -115,7 +115,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-page flex items-center justify-center p-4">
       <div className="text-center">
         <p className="text-rejected font-medium mb-2">{error}</p>
-        <button onClick={() => router.push('/')} className="text-navy-700 text-sm underline underline-offset-2">
+        <button onClick={() => router.push('/')} className="text-txt-soft text-sm underline underline-offset-2">
           Go home
         </button>
       </div>
@@ -169,7 +169,7 @@ export default function Dashboard() {
                 <button
                   onClick={() => setAddrFmt(f => f === 'hex' ? 'xko' : 'hex')}
                   title={addrFmt === 'hex' ? 'Show as XKO' : 'Show as 0x'}
-                  className="text-[10px] font-semibold text-slate-500 hover:text-slate-200 bg-navy-700 hover:bg-navy-700/80 px-1.5 py-0.5 rounded transition-colors"
+                  className="text-[10px] font-semibold text-slate-300 hover:text-white bg-navy-700 hover:bg-navy-700/80 px-1.5 py-0.5 rounded transition-colors"
                 >
                   {addrFmt === 'hex' ? 'XKO' : '0x'}
                 </button>
@@ -225,7 +225,7 @@ export default function Dashboard() {
                   </div>
                   <button
                     onClick={() => { setShowNewRequest(false); setNewRef('') }}
-                    className="text-navy-700 dark:text-navy-500 text-sm underline underline-offset-2"
+                    className="text-txt-soft text-sm underline underline-offset-2"
                   >
                     Done
                   </button>
@@ -252,7 +252,7 @@ export default function Dashboard() {
                         id="asset"
                         value={asset}
                         onChange={(e) => setAsset(e.target.value)}
-                        className="w-full border border-edge rounded-xl px-3 py-2.5 text-sm bg-surface text-txt focus:outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-900/15 dark:focus:ring-white/10 transition-colors"
+                        className="w-full border border-edge rounded-xl px-3 py-2.5 text-sm bg-surface text-txt focus:outline-none focus:border-txt-soft focus:ring-2 focus:ring-txt/15 transition-colors"
                       >
                         <option value="OKB">OKB</option>
                         {process.env.NEXT_PUBLIC_USDT0_ADDRESS && <option value="USDT0">USDT0</option>}
@@ -289,7 +289,7 @@ export default function Dashboard() {
 
         {/* Request list */}
         <div>
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">
             Payment requests
           </p>
 
@@ -326,7 +326,7 @@ export default function Dashboard() {
                       href={`/pay/${req.ref}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-navy-700 dark:text-navy-500 hover:text-txt font-medium transition-colors"
+                      className="inline-flex items-center gap-1 text-txt-soft hover:text-txt font-medium transition-colors"
                     >
                       <ExternalLink size={12} strokeWidth={1.5} />
                       Pay link

@@ -139,11 +139,11 @@ export default function PayPage() {
           <Card className="p-6 mb-4">
             {/* Invoice header */}
             <div className="text-center mb-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-3">
                 Payment request
               </p>
               <div className="inline-flex items-center gap-2 mb-3">
-                <Shield size={18} strokeWidth={1.5} className="text-navy-700 dark:text-navy-500" />
+                <Shield size={18} strokeWidth={1.5} className="text-txt-soft" />
                 <span className="font-semibold text-txt">{request.merchant.name}</span>
               </div>
               <div className="mt-1">
@@ -159,7 +159,7 @@ export default function PayPage() {
 
             {/* Network badge */}
             <div className="flex justify-center mb-4">
-              <span className="inline-flex items-center text-xs font-semibold text-navy-700 dark:text-navy-500 bg-tinted border border-edge px-3 py-1 rounded-full">
+              <span className="inline-flex items-center text-xs font-semibold text-txt-soft bg-tinted border border-edge px-3 py-1 rounded-full">
                 X Layer · chain 196
               </span>
             </div>
@@ -174,7 +174,7 @@ export default function PayPage() {
                 </p>
                 <button
                   onClick={() => setAddrFmt(f => f === 'hex' ? 'xko' : 'hex')}
-                  className="text-xs text-navy-500 hover:text-txt font-medium transition-colors"
+                  className="text-xs text-muted hover:text-txt font-medium transition-colors"
                 >
                   Show as {addrFmt === 'hex' ? 'XKO' : '0x'}
                 </button>
@@ -187,15 +187,17 @@ export default function PayPage() {
               </div>
             </div>
 
-            {/* QR */}
+            {/* QR — always on white so the QR module is scannable in both themes */}
             {qrUrl && (
               <div className="flex justify-center mb-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={qrUrl}
-                  alt="QR code for merchant address"
-                  className="w-32 h-32 rounded-xl border border-slate-100"
-                />
+                <div className="bg-white p-2 rounded-xl inline-block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrUrl}
+                    alt="QR code for merchant address"
+                    className="w-28 h-28 block"
+                  />
+                </div>
               </div>
             )}
 

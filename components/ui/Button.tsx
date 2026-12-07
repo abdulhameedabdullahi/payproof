@@ -17,7 +17,8 @@ export default function Button({
   const base = 'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 
   const variants = {
-    primary:   'bg-navy-900 text-white hover:bg-navy-700 dark:bg-navy-700 dark:hover:bg-navy-500',
+    /* Light: dark navy bg + white text. Dark: inverted — light bg + dark text */
+    primary:   'bg-navy-900 text-white hover:bg-navy-700 dark:bg-txt dark:text-page dark:hover:bg-txt-soft',
     secondary: 'bg-surface text-txt border border-edge hover:bg-tinted',
     ghost:     'text-txt hover:bg-tinted',
   }

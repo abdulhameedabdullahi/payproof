@@ -3,68 +3,102 @@
 /* ── Dark variant — class-based ──────────────────────────────────────────────── */
 @variant dark (&:where(.dark, .dark *));
 
-/* ── Fixed brand colours (always the same, inlined into utilities) ───────────── */
+/* ── Fixed brand colours (always the same, never override in dark mode) ─────── */
 @theme inline {
-  --color-navy-50:  #EEF2F8;
-  --color-navy-100: #DCE3EF;
-  --color-navy-500: #475A80;
-  --color-navy-700: #1A2D52;
-  --color-navy-900: #0B1730;
+  --color-navy-50:    #EEF2F8;
+  --color-navy-100:   #DCE3EF;
+  --color-navy-500:   #475A80;
+  --color-navy-700:   #1A2D52;
+  --color-navy-900:   #0B1730;
   --color-brandgreen: #22C55E;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
   --shadow-card: 0 1px 2px rgba(11,23,48,0.04), 0 4px 16px rgba(11,23,48,0.05);
 }
 
-/* ── Adaptive semantic tokens (CSS vars → dark mode overrides them) ──────────── */
+/* ── Adaptive semantic tokens — dark mode overrides below ────────────────────── */
 @theme {
+  /* Surfaces */
   --color-page:               #F8FAFC;
   --color-surface:            #FFFFFF;
   --color-tinted:             #EEF2F8;
-  --color-txt:                #0F172A;
+
+  /* Typography */
+  --color-txt:                #0F172A;   /* body text */
   --color-txt-soft:           #334155;
-  --color-muted:              #64748B;
-  --color-edge:               #E2E8F0;
+  --color-muted:              #64748B;   /* labels, helper text, timestamps */
+  --color-heading:            #0B1730;   /* headings, amounts — white in dark */
+
+  /* Borders */
+  --color-edge:               #E2E8F0;   /* default border */
+  --color-edge-strong:        #CBD5E1;   /* stronger border */
+
+  /* Status — verified */
   --color-verified:           #15803D;
   --color-verified-bg:        #F0FDF4;
   --color-verified-border:    #BBF7D0;
+
+  /* Status — pending */
   --color-pending:            #B45309;
   --color-pending-bg:         #FFFBEB;
   --color-pending-border:     #FDE68A;
+
+  /* Status — rejected */
   --color-rejected:           #B91C1C;
   --color-rejected-bg:        #FEF2F2;
   --color-rejected-border:    #FECACA;
+
+  /* Status — error */
   --color-errorstate:         #475569;
   --color-errorstate-bg:      #F1F5F9;
   --color-errorstate-border:  #CBD5E1;
 }
 
-/* ── Dark mode overrides ──────────────────────────────────────────────────────── */
+/* ── Dark mode overrides ─────────────────────────────────────────────────────── */
 html.dark {
-  --color-page:               #0D1117;
-  --color-surface:            #161B22;
-  --color-tinted:             #1E2D3D;
-  --color-txt:                #E2E8F0;
+  color-scheme: dark;
+
+  /* Surfaces — deeper brand navy */
+  --color-page:               #081224;
+  --color-surface:            #0F1D38;
+  --color-tinted:             #15264A;
+
+  /* Typography */
+  --color-txt:                #F1F5F9;
   --color-txt-soft:           #CBD5E1;
   --color-muted:              #94A3B8;
-  --color-edge:               #30363D;
+  --color-heading:            #FFFFFF;
+
+  /* Borders */
+  --color-edge:               #1F3358;
+  --color-edge-strong:        #2C4470;
+
+  /* Status — verified */
   --color-verified:           #4ADE80;
   --color-verified-bg:        #052E16;
   --color-verified-border:    #166534;
-  --color-pending:            #FCD34D;
+
+  /* Status — pending */
+  --color-pending:            #FBBF24;
   --color-pending-bg:         #1C1708;
   --color-pending-border:     #854D0E;
-  --color-rejected:           #FCA5A5;
+
+  /* Status — rejected */
+  --color-rejected:           #F87171;
   --color-rejected-bg:        #1C0808;
   --color-rejected-border:    #991B1B;
+
+  /* Status — error */
   --color-errorstate:         #94A3B8;
   --color-errorstate-bg:      #1E293B;
   --color-errorstate-border:  #334155;
-  --pp-shadow-card:           0 2px 8px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.3);
+
+  --pp-shadow-card:           0 2px 8px rgba(0,0,0,0.6), 0 8px 32px rgba(0,0,0,0.4);
 }
 
 /* ── Base ────────────────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: light;
   --pp-shadow-card: 0 1px 2px rgba(11,23,48,0.04), 0 4px 16px rgba(11,23,48,0.06);
 }
 
@@ -75,13 +109,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Native form elements (selects, inputs) inherit colour-scheme from :root/html.dark */
+input, select, textarea {
+  color-scheme: inherit;
+}
+
 *:focus-visible {
   outline: 3px solid rgba(11, 23, 48, 0.25);
   outline-offset: 2px;
   border-radius: 4px;
 }
 html.dark *:focus-visible {
-  outline-color: rgba(226, 232, 240, 0.4);
+  outline-color: rgba(241, 245, 249, 0.35);
 }
 
 .pp-amount {

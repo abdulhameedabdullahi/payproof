@@ -104,7 +104,7 @@ function TxLink({ hash }: { hash: string }) {
       href={`${OKLINK}${hash}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 font-mono text-xs text-navy-700 hover:text-navy-900 underline underline-offset-2 break-all"
+      className="inline-flex items-center gap-1 font-mono text-xs text-txt-soft hover:text-txt underline underline-offset-2 break-all"
     >
       {hash.slice(0, 10)}…{hash.slice(-8)}
       <ExternalLink size={11} strokeWidth={1.5} className="shrink-0" />
@@ -117,7 +117,7 @@ function StepBadge({ n, done, error }: { n: number; done: boolean; error?: boole
     <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
       error ? 'bg-rejected-bg text-rejected border border-rejected-border' :
       done  ? 'bg-verified-bg text-verified border border-verified-border' :
-              'bg-navy-50 text-navy-700 border border-navy-100'
+              'bg-tinted text-txt-soft border border-edge'
     }`}>
       {error ? '!' : done ? '✓' : n}
     </div>
@@ -130,10 +130,10 @@ function CopyableCode({ text }: { text: string }) {
     navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800) })
   }
   return (
-    <div className="relative bg-navy-900 rounded-xl p-4 font-mono text-xs text-slate-300">
+    <div className="relative bg-navy-900 rounded-xl p-4 font-mono text-xs text-muted">
       <button
         onClick={copy}
-        className="absolute top-3 right-3 p-1.5 text-slate-500 hover:text-slate-200 transition-colors"
+        className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-white transition-colors"
         title="Copy"
       >
         {copied ? <Check size={13} strokeWidth={2} className="text-brandgreen" /> : <Copy size={13} strokeWidth={1.5} />}
@@ -149,7 +149,7 @@ export default function TapeOutPage() {
   if (process.env.NEXT_PUBLIC_ENABLE_TAPEOUT !== 'true') {
     return (
       <div className="min-h-screen bg-page flex items-center justify-center">
-        <p className="text-xs text-slate-400">Set <code className="font-mono">NEXT_PUBLIC_ENABLE_TAPEOUT=true</code> to enable this page.</p>
+        <p className="text-xs text-muted">Set <code className="font-mono">NEXT_PUBLIC_ENABLE_TAPEOUT=true</code> to enable this page.</p>
       </div>
     )
   }
@@ -420,7 +420,7 @@ function TapeOutInner() {
       <header className="bg-navy-900 px-6 h-14 flex items-center">
         <div className="max-w-2xl mx-auto w-full flex items-center justify-between">
           <Logo variant="compact" dark height={28} />
-          <span className="text-xs font-semibold tracking-widest uppercase text-navy-500">
+          <span className="text-xs font-semibold tracking-widest uppercase text-muted">
             Circuit tape-out
           </span>
         </div>
@@ -428,8 +428,8 @@ function TapeOutInner() {
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-navy-900 mb-2">Cerebr tape-out</h1>
-          <p className="text-sm text-slate-500 leading-relaxed">
+          <h1 className="text-2xl font-bold text-txt mb-2">Cerebr tape-out</h1>
+          <p className="text-sm text-muted leading-relaxed">
             One-time operation. Mints 12 NAND transistors from the Cerebr transistors contract,
             then tapes out the 7-input AND circuit on X Layer (chain 196). Uses OKX Wallet or
             MetaMask via EIP-1193 — no private key ever needed.
@@ -450,18 +450,18 @@ function TapeOutInner() {
           <Card className="p-5">
             <div className="flex items-center gap-2.5 mb-4">
               <StepBadge n={1} done={step >= 1} />
-              <h2 className="font-semibold text-navy-900">Connect wallet</h2>
+              <h2 className="font-semibold text-txt">Connect wallet</h2>
             </div>
 
             {account && (
               <div className="mb-4 space-y-2 text-sm">
                 <div className="flex items-start gap-3">
-                  <span className="text-slate-400 w-24 shrink-0 pt-0.5">Address</span>
-                  <code className="font-mono text-xs text-navy-900 bg-navy-50 px-2 py-1 rounded-lg break-all">{account}</code>
+                  <span className="text-muted w-24 shrink-0 pt-0.5">Address</span>
+                  <code className="font-mono text-xs text-txt bg-tinted px-2 py-1 rounded-lg break-all">{account}</code>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-slate-400 w-24 shrink-0">OKB balance</span>
-                  <span className="font-semibold text-navy-900 pp-amount">{formatEther(okbBal ?? 0n)} OKB</span>
+                  <span className="text-muted w-24 shrink-0">OKB balance</span>
+                  <span className="font-semibold text-txt pp-amount">{formatEther(okbBal ?? 0n)} OKB</span>
                 </div>
               </div>
             )}
@@ -478,33 +478,33 @@ function TapeOutInner() {
             <Card className="p-5">
               <div className="flex items-center gap-2.5 mb-4">
                 <StepBadge n={2} done={step >= 2} />
-                <h2 className="font-semibold text-navy-900">Read prices and balances</h2>
+                <h2 className="font-semibold text-txt">Read prices and balances</h2>
               </div>
 
               {step >= 2 && mintPrice !== null && (
                 <div className="mb-4 space-y-1.5 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">mintPrice (per NAND)</span>
-                    <span className="font-mono text-navy-900 pp-amount">{formatEther(mintPrice)} OKB</span>
+                    <span className="text-muted">mintPrice (per NAND)</span>
+                    <span className="font-mono text-txt pp-amount">{formatEther(mintPrice)} OKB</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">protocolFee (mint)</span>
-                    <span className="font-mono text-navy-900 pp-amount">{formatEther(protocolFee ?? 0n)} OKB</span>
+                    <span className="text-muted">protocolFee (mint)</span>
+                    <span className="font-mono text-txt pp-amount">{formatEther(protocolFee ?? 0n)} OKB</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">TAPEOUT_FEE</span>
-                    <span className="font-mono text-navy-900 pp-amount">{formatEther(tapeoutFee ?? 0n)} OKB</span>
+                    <span className="text-muted">TAPEOUT_FEE</span>
+                    <span className="font-mono text-txt pp-amount">{formatEther(tapeoutFee ?? 0n)} OKB</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Your NAND balance</span>
-                    <span className="font-mono text-navy-900 pp-amount">
+                    <span className="text-muted">Your NAND balance</span>
+                    <span className="font-mono text-txt pp-amount">
                       {nandUnknown ? 'unknown (will mint)' : `${nandBal?.toString() ?? '0'} gates`}
                     </span>
                   </div>
-                  <hr className="border-slate-100 my-1" />
+                  <hr className="border-edge my-1" />
                   <div className="flex justify-between font-semibold">
-                    <span className="text-slate-700">Total OKB needed</span>
-                    <span className="text-navy-900 pp-amount">
+                    <span className="text-txt-soft">Total OKB needed</span>
+                    <span className="text-txt pp-amount">
                       {totalCost !== null ? `${formatEther(totalCost)} OKB` : '—'}
                     </span>
                   </div>
@@ -530,7 +530,7 @@ function TapeOutInner() {
             <Card className="p-5">
               <div className="flex items-center gap-2.5 mb-4">
                 <StepBadge n={3} done={step >= 3} />
-                <h2 className="font-semibold text-navy-900">Mint 12 NAND gates</h2>
+                <h2 className="font-semibold text-txt">Mint 12 NAND gates</h2>
               </div>
 
               {mintSkipped && (
@@ -543,16 +543,16 @@ function TapeOutInner() {
               )}
               {mintHash && (
                 <div className="mb-3 text-sm flex items-center gap-2">
-                  <span className="text-slate-400">Tx:</span>
+                  <span className="text-muted">Tx:</span>
                   <TxLink hash={mintHash} />
                 </div>
               )}
 
               {step === 2 && (
                 <div className="space-y-3">
-                  <p className="text-xs text-slate-400">
-                    Calls <code className="text-navy-700">transistors.mint(0, 12)</code> with value{' '}
-                    <code className="text-navy-700">
+                  <p className="text-xs text-muted">
+                    Calls <code className="text-txt-soft">transistors.mint(0, 12)</code> with value{' '}
+                    <code className="text-txt-soft">
                       {mintCost !== null ? `${formatEther(mintCost)} OKB` : '…'}
                     </code>
                     {nandBal !== null && nandBal >= 12n && ' — balance ≥ 12, will be skipped.'}
@@ -566,7 +566,7 @@ function TapeOutInner() {
                       Skip mint — try tapeout anyway
                     </Button>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted">
                     Use "Skip mint" if the supply cap is exhausted. The tapeout simulation will
                     reveal whether NAND gates are actually required.
                   </p>
@@ -580,7 +580,7 @@ function TapeOutInner() {
             <Card className="p-5">
               <div className="flex items-center gap-2.5 mb-4">
                 <StepBadge n={4} done={step >= 4} />
-                <h2 className="font-semibold text-navy-900">Tape out 7-input AND circuit</h2>
+                <h2 className="font-semibold text-txt">Tape out 7-input AND circuit</h2>
               </div>
 
               {simMsg && (
@@ -590,19 +590,19 @@ function TapeOutInner() {
               )}
               {tapeoutHash && (
                 <div className="mb-3 text-sm flex items-center gap-2">
-                  <span className="text-slate-400">Tx:</span>
+                  <span className="text-muted">Tx:</span>
                   <TxLink hash={tapeoutHash} />
                 </div>
               )}
               {circuitId !== null && (
                 <div className="mb-3 space-y-1.5 text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-400">Circuit ID</span>
-                    <code className="font-mono font-bold text-navy-900">{circuitId.toString()}</code>
+                    <span className="text-muted">Circuit ID</span>
+                    <code className="font-mono font-bold text-txt">{circuitId.toString()}</code>
                   </div>
                   {nlVerified !== null && (
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-400">netlist(id) matches</span>
+                      <span className="text-muted">netlist(id) matches</span>
                       <span className={nlVerified ? 'text-verified' : 'text-rejected text-xs'}>
                         {nlVerified ? '✓ correct' : '✗ MISMATCH — wrong circuit ID'}
                       </span>
@@ -610,7 +610,7 @@ function TapeOutInner() {
                   )}
                   {ownerOk !== null && (
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-400">ownerOf(id) == me</span>
+                      <span className="text-muted">ownerOf(id) == me</span>
                       <span className={ownerOk ? 'text-verified' : 'text-rejected'}>
                         {ownerOk ? '✓ yes' : '✗ no'}
                       </span>
@@ -621,10 +621,10 @@ function TapeOutInner() {
 
               {step === 3 && (
                 <div>
-                  <p className="text-xs text-slate-400 mb-3">
-                    Runs <code className="text-navy-700">eth_call</code> simulation first. If it passes, sends{' '}
-                    <code className="text-navy-700">circuits.tapeout(netlist, 7, 1)</code>{' '}
-                    with value <code className="text-navy-700">
+                  <p className="text-xs text-muted mb-3">
+                    Runs <code className="text-txt-soft">eth_call</code> simulation first. If it passes, sends{' '}
+                    <code className="text-txt-soft">circuits.tapeout(netlist, 7, 1)</code>{' '}
+                    with value <code className="text-txt-soft">
                       {tapeoutFee !== null ? `${formatEther(tapeoutFee)} OKB` : '…'}
                     </code>.
                   </p>
@@ -641,7 +641,7 @@ function TapeOutInner() {
             <Card className="p-5">
               <div className="flex items-center gap-2.5 mb-4">
                 <StepBadge n={5} done={step >= 5} />
-                <h2 className="font-semibold text-navy-900">Verify circuit evaluation</h2>
+                <h2 className="font-semibold text-txt">Verify circuit evaluation</h2>
               </div>
 
               {step >= 5 && (
@@ -651,7 +651,7 @@ function TapeOutInner() {
                       <span className="shrink-0">{ev7f.pass ? '✓' : '✗'}</span>
                       <span>
                         eval({circuitId?.toString()}, 0x7f) → 0x{ev7f.out.toString(16).padStart(2, '0')}
-                        <span className="text-slate-400 ml-2">all 7 inputs true → AND=1 expected 0x01</span>
+                        <span className="text-muted ml-2">all 7 inputs true → AND=1 expected 0x01</span>
                       </span>
                     </div>
                   )}
@@ -660,7 +660,7 @@ function TapeOutInner() {
                       <span className="shrink-0">{ev7b.pass ? '✓' : '✗'}</span>
                       <span>
                         eval({circuitId?.toString()}, 0x7b) → 0x{ev7b.out.toString(16).padStart(2, '0')}
-                        <span className="text-slate-400 ml-2">amount_ok=0 (bit 2 clear) → AND=0 expected 0x00</span>
+                        <span className="text-muted ml-2">amount_ok=0 (bit 2 clear) → AND=0 expected 0x00</span>
                       </span>
                     </div>
                   )}
@@ -685,18 +685,18 @@ function TapeOutInner() {
             <Card className="p-5">
               <div className="flex items-center gap-2.5 mb-4">
                 <StepBadge n={6} done={evalAllPass} error={!evalAllPass} />
-                <h2 className="font-semibold text-navy-900">
+                <h2 className="font-semibold text-txt">
                   {evalAllPass ? 'Copy env variables' : 'Eval failed — do not use these values'}
                 </h2>
               </div>
 
               {evalAllPass ? (
                 <>
-                  <p className="text-sm text-slate-500 mb-3">
-                    Add to Vercel environment variables and your local <code className="text-navy-700">.env</code>:
+                  <p className="text-sm text-muted mb-3">
+                    Add to Vercel environment variables and your local <code className="text-txt-soft">.env</code>:
                   </p>
                   <CopyableCode text={envText} />
-                  <p className="text-xs text-slate-400 mt-3">
+                  <p className="text-xs text-muted mt-3">
                     Circuit #{circuitId.toString()} — 7-input AND, 12 NAND gates, nIn=7, nOut=1.
                     Eval passed for 0x7f (→ 0x01) and 0x7b (→ 0x00).
                   </p>
@@ -713,7 +713,7 @@ function TapeOutInner() {
         </div>
 
         {/* Footer note */}
-        <p className="text-center text-xs text-slate-400 mt-10">
+        <p className="text-center text-xs text-muted mt-10">
           Processor: <code className="font-mono">{PROCESSOR}</code> · chain 196
         </p>
       </main>

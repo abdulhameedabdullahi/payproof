@@ -135,7 +135,7 @@ export default function Home() {
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 items-center py-6 md:py-10">
           {/* Left: headline */}
           <div>
-            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-navy-500 mb-5">
+            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-muted mb-5">
               X Layer · TapeOut circuit · Chain 196
             </span>
             <h1 className="text-4xl sm:text-5xl font-bold text-txt leading-tight tracking-tight mb-5" style={{ letterSpacing: '-0.02em' }}>
@@ -234,7 +234,7 @@ export default function Home() {
             {TRUST_POINTS.map(({ icon: Icon, title, body }) => (
               <div key={title} className="flex flex-col gap-3">
                 <div className="w-10 h-10 rounded-xl bg-tinted flex items-center justify-center">
-                  <Icon size={20} strokeWidth={1.5} className="text-navy-700 dark:text-navy-500" />
+                  <Icon size={20} strokeWidth={1.5} className="text-txt-soft" />
                 </div>
                 <p className="font-semibold text-txt text-sm">{title}</p>
                 <p className="text-muted text-sm leading-relaxed">{body}</p>
@@ -270,13 +270,13 @@ export default function Home() {
                 key={tier}
                 className={`rounded-2xl p-5 bg-surface flex flex-col gap-2 ${
                   popular
-                    ? 'border-2 border-navy-900 dark:border-navy-500'
+                    ? 'border-2 border-heading'
                     : 'border border-edge'
                 }`}
                 style={{ boxShadow: popular ? 'var(--pp-shadow-card)' : undefined }}
               >
                 {popular && (
-                  <span className="text-xs font-semibold uppercase tracking-widest text-navy-700 dark:text-navy-500">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-muted">
                     Most popular
                   </span>
                 )}
@@ -311,7 +311,7 @@ export default function Home() {
               onClick={() => setMode('create')}
               className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                 mode === 'create'
-                  ? 'bg-navy-900 text-white shadow-sm'
+                  ? 'bg-heading text-page shadow-sm'
                   : 'text-muted hover:text-txt'
               }`}
             >
@@ -321,7 +321,7 @@ export default function Home() {
               onClick={() => setMode('access')}
               className={`flex-1 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                 mode === 'access'
-                  ? 'bg-navy-900 text-white shadow-sm'
+                  ? 'bg-heading text-page shadow-sm'
                   : 'text-muted hover:text-txt'
               }`}
             >
