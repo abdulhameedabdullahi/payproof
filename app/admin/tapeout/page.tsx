@@ -7,8 +7,10 @@
  * Never asks for or stores a private key.
  *
  * ABIs confirmed by scripts/find-selectors.ts:
- *   circuits  → tapeout(bytes,uint32,uint32), TAPEOUT_FEE(), nextId(), netlist(), ownerOf(), eval()
- *   transistors → mint(uint256,uint256), mintPrice(), protocolFee(), balanceOf(address,uint256)
+ *   circuits    → tapeout(bytes,uint32,uint32), TAPEOUT_FEE(), nextId(), netlist(), ownerOf(), eval()
+ *   transistors → mint(uint256,uint256), mintPrice(), protocolFee(), balanceOf(address,uint256),
+ *                 isApprovedForAll(address,address), setApprovalForAll(address,bool)
+ *   errors (OZ) → ERC1155InsufficientBalance, ERC1155MissingApprovalForAll, ERC1155InvalidReceiver
  */
 
 import { useState, useRef } from 'react'
@@ -54,6 +56,18 @@ const PC = createPublicClient({ chain: xLayer, transport: http('https://rpc.xlay
 // ── ABIs (confirmed by find-selectors.ts) ────────────────────────────────────
 
 const circuitsAbi = [
+  // OpenZeppelin ERC1155 errors — enables decoded reverts in simulateContract
+  { type: 'error', name: 'ERC1155InsufficientBalance',
+    inputs: [
+      { name: 'sender',  type: 'address' },
+      { name: 'balance', type: 'uint256' },
+      { name: 'needed',  type: 'uint256' },
+      { name: 'tokenId', type: 'uint256' },
+    ]},
+  { type: 'error', name: 'ERC1155MissingApprovalForAll',
+    inputs: [{ name: 'operator', type: 'address' }, { name: 'owner', type: 'address' }]},
+  { type: 'error', name: 'ERC1155InvalidReceiver',
+    inputs: [{ name: 'receiver', type: 'address' }]},
   { name: 'eval', type: 'function', stateMutability: 'view',
     inputs: [{ name: 'id', type: 'uint256' }, { name: 'inputs', type: 'bytes' }],
     outputs: [{ type: 'bytes' }] },
@@ -75,6 +89,18 @@ const circuitsAbi = [
 ] as const
 
 const transistorsAbi = [
+  // OpenZeppelin ERC1155 errors — enables decoded reverts in simulateContract
+  { type: 'error', name: 'ERC1155InsufficientBalance',
+    inputs: [
+      { name: 'sender',  type: 'address' },
+      { name: 'balance', type: 'uint256' },
+      { name: 'needed',  type: 'uint256' },
+      { name: 'tokenId', type: 'uint256' },
+    ]},
+  { type: 'error', name: 'ERC1155MissingApprovalForAll',
+    inputs: [{ name: 'operator', type: 'address' }, { name: 'owner', type: 'address' }]},
+  { type: 'error', name: 'ERC1155InvalidReceiver',
+    inputs: [{ name: 'receiver', type: 'address' }]},
   { name: 'mint', type: 'function', stateMutability: 'payable',
     inputs: [{ name: 'id', type: 'uint256' }, { name: 'amount', type: 'uint256' }],
     outputs: [] },
@@ -85,6 +111,12 @@ const transistorsAbi = [
   { name: 'balanceOf', type: 'function', stateMutability: 'view',
     inputs: [{ name: 'account', type: 'address' }, { name: 'id', type: 'uint256' }],
     outputs: [{ type: 'uint256' }] },
+  { name: 'isApprovedForAll', type: 'function', stateMutability: 'view',
+    inputs: [{ name: 'account', type: 'address' }, { name: 'operator', type: 'address' }],
+    outputs: [{ type: 'bool' }] },
+  { name: 'setApprovalForAll', type: 'function', stateMutability: 'nonpayable',
+    inputs: [{ name: 'operator', type: 'address' }, { name: 'approved', type: 'bool' }],
+    outputs: [] },
 ] as const
 
 // ── Window type extension ─────────────────────────────────────────────────────
@@ -94,6 +126,36 @@ declare global {
     ethereum?:   EIP1193Provider
     okxwallet?:  EIP1193Provider
   }
+}
+
+// ── Error decoding helpers ────────────────────────────────────────────────────
+
+type ViemRevertError = Error & {
+  cause?: Error & {
+    data?: { errorName?: string; args?: readonly unknown[] }
+    reason?: string
+  }
+  shortMessage?: string
+}
+
+function formatRevertError(e: unknown): string {
+  if (!(e instanceof Error)) return String(e)
+  const err = e as ViemRevertError
+  if (err.cause?.data?.errorName) {
+    const { errorName, args } = err.cause.data
+    const argStr = args && args.length > 0
+      ? args.map(a => typeof a === 'bigint' ? a.toString() : String(a)).join(', ')
+      : ''
+    return `${errorName}(${argStr})`
+  }
+  if (err.cause?.reason) return err.cause.reason
+  if (err.shortMessage) return err.shortMessage
+  return e.message
+}
+
+function isErrorName(e: unknown, name: string): boolean {
+  const err = e as ViemRevertError
+  return err?.cause?.data?.errorName === name
 }
 
 // ── Small helpers ────────────────────────────────────────────────────────────
@@ -169,15 +231,20 @@ function TapeOutInner() {
   const [nandBal,      setNandBal]      = useState<bigint | null>(null)
   const [nandUnknown,  setNandUnknown]  = useState(false)
 
-  const [mintHash,    setMintHash]    = useState<string | null>(null)
-  const [mintSkipped, setMintSkipped] = useState(false)
-  const [tapeoutHash, setTapeoutHash] = useState<string | null>(null)
-  const [simMsg,      setSimMsg]      = useState<string | null>(null)
-  const [circuitId,   setCircuitId]   = useState<bigint | null>(null)
-  const [nlVerified,  setNlVerified]  = useState<boolean | null>(null)
-  const [ownerOk,     setOwnerOk]     = useState<boolean | null>(null)
-  const [ev7f,        setEv7f]        = useState<{ out: number; pass: boolean } | null>(null)
-  const [ev7b,        setEv7b]        = useState<{ out: number; pass: boolean } | null>(null)
+  const [mintSimMsg,       setMintSimMsg]       = useState<string | null>(null)
+  const [mintHash,         setMintHash]         = useState<string | null>(null)
+  const [mintSkipped,      setMintSkipped]      = useState(false)
+  const [nandBalAfterMint, setNandBalAfterMint] = useState<bigint | null>(null)
+
+  const [approvalHash, setApprovalHash] = useState<string | null>(null)
+  const [approvalDone, setApprovalDone] = useState(false)
+  const [tapeoutHash,  setTapeoutHash]  = useState<string | null>(null)
+  const [simMsg,       setSimMsg]       = useState<string | null>(null)
+  const [circuitId,    setCircuitId]    = useState<bigint | null>(null)
+  const [nlVerified,   setNlVerified]   = useState<boolean | null>(null)
+  const [ownerOk,      setOwnerOk]      = useState<boolean | null>(null)
+  const [ev7f,         setEv7f]         = useState<{ out: number; pass: boolean } | null>(null)
+  const [ev7b,         setEv7b]         = useState<{ out: number; pass: boolean } | null>(null)
 
   const [step,    setStep]    = useState(0)  // completed steps: 0=nothing, 1=connected …
   const [loading, setLoading] = useState(false)
@@ -256,12 +323,6 @@ function TapeOutInner() {
     })
   }
 
-  // ── step 3a: force-skip mint (supply cap exhausted) ───────────────────────
-  function forceMintSkip() {
-    setMintSkipped(true)
-    setStep(3)
-  }
-
   // ── step 3: mint 12 NAND ──────────────────────────────────────────────────
   async function mintNand() {
     await run(async () => {
@@ -269,6 +330,7 @@ function TapeOutInner() {
       if (!wallet || !account || mintPrice === null || protocolFee === null)
         throw new Error('Prices not read yet.')
 
+      // Skip only if we already have enough — no supply-cap override
       if (nandBal !== null && nandBal >= 12n) {
         setMintSkipped(true)
         setStep(3)
@@ -276,6 +338,25 @@ function TapeOutInner() {
       }
 
       const mintValue = 12n * mintPrice + protocolFee
+
+      // Simulate first to get a decoded revert reason if it fails
+      setMintSimMsg(null)
+      try {
+        await PC.simulateContract({
+          account,
+          address: TRANSISTORS,
+          abi: transistorsAbi,
+          functionName: 'mint',
+          args: [0n, 12n],
+          value: mintValue,
+        })
+        setMintSimMsg('✓ Simulation passed')
+      } catch (simErr) {
+        const reason = formatRevertError(simErr)
+        setMintSimMsg(`✗ Simulation failed: ${reason}`)
+        throw new Error(`Mint simulation failed: ${reason}`)
+      }
+
       const hash = await wallet.writeContract({
         account,
         chain: xLayer,
@@ -287,6 +368,18 @@ function TapeOutInner() {
       })
       setMintHash(hash)
       await PC.waitForTransactionReceipt({ hash })
+
+      // Re-read balance to confirm receipt
+      try {
+        const bal = await PC.readContract({
+          address: TRANSISTORS, abi: transistorsAbi,
+          functionName: 'balanceOf', args: [account, 0n],
+        })
+        setNandBalAfterMint(bal as bigint)
+      } catch {
+        // balanceOf call failed — proceed; the tx receipt is proof enough
+      }
+
       setStep(3)
     })
   }
@@ -298,22 +391,64 @@ function TapeOutInner() {
       if (!wallet || !account || tapeoutFee === null) throw new Error('Not ready.')
 
       setSimMsg(null)
+      const fee = tapeoutFee
 
-      // Simulate first — surfaces revert reason before spending gas
-      try {
+      async function simulateTapeout() {
         await PC.simulateContract({
           account,
           address: PROCESSOR,
           abi: circuitsAbi,
           functionName: 'tapeout',
           args: [NETLIST, 7, 1],
-          value: tapeoutFee,
+          value: fee,
         })
+      }
+
+      // First simulation attempt
+      try {
+        await simulateTapeout()
         setSimMsg('✓ Simulation passed — no revert expected')
-      } catch (e) {
-        const reason = e instanceof Error ? e.message : String(e)
-        setSimMsg(`✗ Simulation FAILED: ${reason}`)
-        throw new Error(`eth_call simulation failed — not sending tx: ${reason}`)
+      } catch (simErr) {
+        if (isErrorName(simErr, 'ERC1155MissingApprovalForAll')) {
+          // Check whether approval is missing and fix it
+          setSimMsg('⚠ Simulation: ERC1155MissingApprovalForAll — checking isApprovedForAll…')
+
+          const isApproved = await PC.readContract({
+            address: TRANSISTORS,
+            abi: transistorsAbi,
+            functionName: 'isApprovedForAll',
+            args: [account, PROCESSOR],
+          })
+
+          if (!isApproved) {
+            setSimMsg('⚠ Approval missing — sending setApprovalForAll(circuits, true)…')
+            const appHash = await wallet.writeContract({
+              account,
+              chain: xLayer,
+              address: TRANSISTORS,
+              abi: transistorsAbi,
+              functionName: 'setApprovalForAll',
+              args: [PROCESSOR, true],
+            })
+            setApprovalHash(appHash)
+            await PC.waitForTransactionReceipt({ hash: appHash })
+            setApprovalDone(true)
+          }
+
+          // Re-simulate after approval
+          try {
+            await simulateTapeout()
+            setSimMsg('✓ Simulation passed after approval — no revert expected')
+          } catch (simErr2) {
+            const reason = formatRevertError(simErr2)
+            setSimMsg(`✗ Simulation still failed after approval: ${reason}`)
+            throw new Error(`eth_call simulation failed — not sending tx: ${reason}`)
+          }
+        } else {
+          const reason = formatRevertError(simErr)
+          setSimMsg(`✗ Simulation FAILED: ${reason}`)
+          throw new Error(`eth_call simulation failed — not sending tx: ${reason}`)
+        }
       }
 
       const hash = await wallet.writeContract({
@@ -323,7 +458,7 @@ function TapeOutInner() {
         abi: circuitsAbi,
         functionName: 'tapeout',
         args: [NETLIST, 7, 1],
-        value: tapeoutFee,
+        value: fee,
       })
       setTapeoutHash(hash)
 
@@ -395,13 +530,12 @@ function TapeOutInner() {
   }
 
   // ── derived values ────────────────────────────────────────────────────────
-  const needMint = nandBal === null ? true : nandBal < 12n
+  const needMint   = nandBal === null ? true : nandBal < 12n
   const mintCost   = mintPrice !== null && protocolFee !== null ? 12n * mintPrice + protocolFee : null
   const totalCost  = mintCost !== null && tapeoutFee !== null
     ? (needMint ? mintCost + tapeoutFee : tapeoutFee)
     : null
-  // Only block on balance if we haven't decided to skip minting
-  const balanceLow = okbBal !== null && totalCost !== null && okbBal < totalCost && !mintSkipped
+  const balanceLow = okbBal !== null && totalCost !== null && okbBal < totalCost
 
   const envText = circuitId !== null ? [
     `TAPEOUT_PROCESSOR_ADDRESS=${PROCESSOR}`,
@@ -442,7 +576,7 @@ function TapeOutInner() {
           {err && (
             <div className="flex gap-2.5 bg-rejected-bg border border-rejected-border rounded-xl p-4">
               <AlertCircle size={15} strokeWidth={1.5} className="text-rejected shrink-0 mt-0.5" />
-              <p className="text-sm text-rejected">{err}</p>
+              <p className="text-sm text-rejected font-mono break-all">{err}</p>
             </div>
           )}
 
@@ -534,42 +668,48 @@ function TapeOutInner() {
               </div>
 
               {mintSkipped && (
-                <p className="text-sm mb-3">
-                  {nandBal !== null && nandBal >= 12n
-                    ? <span className="text-verified">Skipped — balance already ≥ 12 NAND gates.</span>
-                    : <span className="text-pending">Skipped (supply cap) — tapeout simulation will check if gates are required.</span>
-                  }
+                <p className="text-sm mb-3 text-verified">
+                  Skipped — balance already ≥ 12 NAND gates.
                 </p>
               )}
+
+              {mintSimMsg && (
+                <p className={`text-xs font-mono mb-3 ${mintSimMsg.startsWith('✓') ? 'text-verified' : 'text-rejected'}`}>
+                  {mintSimMsg}
+                </p>
+              )}
+
               {mintHash && (
-                <div className="mb-3 text-sm flex items-center gap-2">
+                <div className="mb-2 text-sm flex items-center gap-2">
                   <span className="text-muted">Tx:</span>
                   <TxLink hash={mintHash} />
                 </div>
               )}
 
+              {nandBalAfterMint !== null && (
+                <p className="text-sm mb-3">
+                  <span className="text-muted">Balance after mint: </span>
+                  <span className={`font-semibold font-mono ${nandBalAfterMint >= 12n ? 'text-verified' : 'text-rejected'}`}>
+                    {nandBalAfterMint.toString()} gates
+                    {nandBalAfterMint >= 12n ? ' ✓' : ' ✗ (< 12 — do not proceed)'}
+                  </span>
+                </p>
+              )}
+
               {step === 2 && (
                 <div className="space-y-3">
                   <p className="text-xs text-muted">
-                    Calls <code className="text-txt-soft">transistors.mint(0, 12)</code> with value{' '}
+                    Simulates then calls <code className="text-txt-soft">transistors.mint(0, 12)</code> with value{' '}
                     <code className="text-txt-soft">
                       {mintCost !== null ? `${formatEther(mintCost)} OKB` : '…'}
                     </code>
                     {nandBal !== null && nandBal >= 12n && ' — balance ≥ 12, will be skipped.'}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="primary" size="md" onClick={mintNand} disabled={loading}>
-                      {loading ? <><Loader2 size={14} className="animate-spin" />Minting…</> :
-                       (nandBal !== null && nandBal >= 12n) ? 'Skip (balance ≥ 12)' : 'Mint 12 NAND gates'}
-                    </Button>
-                    <Button variant="secondary" size="md" onClick={forceMintSkip} disabled={loading}>
-                      Skip mint — try tapeout anyway
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted">
-                    Use "Skip mint" if the supply cap is exhausted. The tapeout simulation will
-                    reveal whether NAND gates are actually required.
-                  </p>
+                  <Button variant="primary" size="md" onClick={mintNand} disabled={loading}>
+                    {loading
+                      ? <><Loader2 size={14} className="animate-spin" />Working…</>
+                      : (nandBal !== null && nandBal >= 12n) ? 'Skip (balance ≥ 12)' : 'Mint 12 NAND gates'}
+                  </Button>
                 </div>
               )}
             </Card>
@@ -583,8 +723,20 @@ function TapeOutInner() {
                 <h2 className="font-semibold text-txt">Tape out 7-input AND circuit</h2>
               </div>
 
+              {approvalHash && (
+                <div className="mb-2 text-sm flex items-center gap-2">
+                  <span className="text-muted">Approval tx:</span>
+                  <TxLink hash={approvalHash} />
+                  {approvalDone && <span className="text-verified text-xs">✓ approved</span>}
+                </div>
+              )}
+
               {simMsg && (
-                <p className={`text-xs font-mono mb-3 ${simMsg.startsWith('✓') ? 'text-verified' : 'text-rejected'}`}>
+                <p className={`text-xs font-mono mb-3 ${
+                  simMsg.startsWith('✓') ? 'text-verified' :
+                  simMsg.startsWith('⚠') ? 'text-pending' :
+                  'text-rejected'
+                }`}>
                   {simMsg}
                 </p>
               )}
@@ -622,14 +774,17 @@ function TapeOutInner() {
               {step === 3 && (
                 <div>
                   <p className="text-xs text-muted mb-3">
-                    Runs <code className="text-txt-soft">eth_call</code> simulation first. If it passes, sends{' '}
+                    Runs <code className="text-txt-soft">eth_call</code> simulation first. If the
+                    simulation throws <code className="text-txt-soft">ERC1155MissingApprovalForAll</code>,
+                    automatically sends <code className="text-txt-soft">setApprovalForAll(circuits, true)</code>{' '}
+                    and re-simulates. Then sends{' '}
                     <code className="text-txt-soft">circuits.tapeout(netlist, 7, 1)</code>{' '}
                     with value <code className="text-txt-soft">
                       {tapeoutFee !== null ? `${formatEther(tapeoutFee)} OKB` : '…'}
                     </code>.
                   </p>
                   <Button variant="primary" size="md" onClick={tapeOut} disabled={loading}>
-                    {loading ? <><Loader2 size={14} className="animate-spin" />Sending…</> : 'Simulate + tape out'}
+                    {loading ? <><Loader2 size={14} className="animate-spin" />Working…</> : 'Simulate + tape out'}
                   </Button>
                 </div>
               )}
