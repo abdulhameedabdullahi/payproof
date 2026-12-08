@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { FileText, ExternalLink, Plus, X } from 'lucide-react'
+import { FileText, ExternalLink, Plus, X, Wallet } from 'lucide-react'
 import { formatAddress } from '@/lib/address'
 import Logo from '@/components/Logo'
 import CopyButton from '@/components/CopyButton'
@@ -182,6 +182,17 @@ export default function Dashboard() {
       </header>
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
+        {/* Wallet sign-in prompt */}
+        <div className="mb-6 flex items-center gap-3 bg-tinted border border-edge rounded-xl px-4 py-3 text-sm">
+          <Wallet size={15} strokeWidth={1.5} className="text-muted shrink-0" />
+          <p className="text-muted text-xs flex-1">
+            Next time, sign in faster with your wallet — no URL needed.
+          </p>
+          <a href="/" className="text-xs font-semibold text-txt-soft hover:text-txt underline underline-offset-2 shrink-0">
+            Sign in with wallet
+          </a>
+        </div>
+
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           <StatCard label="Total" value={total} />

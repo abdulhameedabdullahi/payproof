@@ -23,7 +23,6 @@ import {
   formatEther,
   hexToBytes,
   type Hex,
-  type EIP1193Provider,
 } from 'viem'
 import { AlertCircle, ExternalLink, Loader2, Copy, Check } from 'lucide-react'
 import Logo from '@/components/Logo'
@@ -119,14 +118,7 @@ const transistorsAbi = [
     outputs: [] },
 ] as const
 
-// ── Window type extension ─────────────────────────────────────────────────────
-
-declare global {
-  interface Window {
-    ethereum?:   EIP1193Provider
-    okxwallet?:  EIP1193Provider
-  }
-}
+// Window types are declared in types/global.d.ts (okxwallet) and viem (ethereum)
 
 // ── Error decoding helpers ────────────────────────────────────────────────────
 

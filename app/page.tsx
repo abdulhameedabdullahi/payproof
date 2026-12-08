@@ -3,12 +3,15 @@
 import { useState } from 'react'
 import { normalizeAddress } from '@/lib/address'
 import { useRouter } from 'next/navigation'
-import { Link2, Send, Shield, CheckCircle2, Database, Share2 } from 'lucide-react'
+import { Link2, Send, Shield, CheckCircle2, Database, Share2, Wallet } from 'lucide-react'
+import { createSiweMessage } from 'viem/siwe'
 import Logo from '@/components/Logo'
 import Footer from '@/components/Footer'
 import Button from '@/components/ui/Button'
 import Input, { Label, FieldError } from '@/components/ui/Input'
 import ThemeToggle from '@/components/ThemeToggle'
+
+type EIP1193Like = { request(args: { method: string; params?: unknown[] }): Promise<unknown> }
 
 const STEPS = [
   {
@@ -62,8 +65,11 @@ export default function Home() {
 
   /* ── Access existing ──── */
   const [mode, setMode] = useState<'create' | 'access'>('create')
-  const [dashSecret, setDashSecret] = useState('')
+  const [dashSecret, setDashSecret]   = useState('')
   const [accessError, setAccessError] = useState('')
+  const [siweStep, setSiweStep] = useState<'idle' | 'working' | 'error'>('idle')
+  const [siweError, setSiweError] = useState('')
+  const [showLinkFallback, setShowLinkFallback] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -108,6 +114,97 @@ export default function Home() {
       return
     }
     router.push(`/m/${secret}`)
+  }
+
+  async function signInWithWallet() {
+    setSiweError('')
+    setSiweStep('working')
+    try {
+      const w = window as unknown as { okxwallet?: EIP1193Like; ethereum?: EIP1193Like }
+      const provider = w.okxwallet ?? w.ethereum
+      if (!provider) throw new Error('No wallet detected — install OKX Wallet or MetaMask')
+
+      // Connect + switch chain
+      const accounts = await provider.request({ method: 'eth_requestAccounts' }) as string[]
+      const address = accounts[0]
+      if (!address) throw new Error('Wallet returned no accounts')
+
+      try {
+        await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xc4' }] })
+      } catch {
+        try {
+          await provider.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: '0xc4',
+              chainName: 'X Layer',
+              nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
+              rpcUrls: ['https://rpc.xlayer.tech'],
+              blockExplorerUrls: ['https://www.oklink.com/xlayer'],
+            }],
+          })
+          await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xc4' }] })
+        } catch { /* some wallets auto-switch after addChain */ }
+      }
+
+      // Get server nonce
+      const nonceRes = await fetch('/api/auth/nonce')
+      if (!nonceRes.ok) throw new Error('Failed to get nonce — please try again')
+      const { nonce } = await nonceRes.json() as { nonce: string }
+
+      // Build EIP-4361 message
+      const now = new Date()
+      const expiry = new Date(now.getTime() + 10 * 60 * 1000)
+      const message = createSiweMessage({
+        domain: window.location.host,
+        address: address as `0x${string}`,
+        statement: 'Sign in to PayProof. This does not cost gas or send a transaction.',
+        uri: window.location.origin,
+        version: '1',
+        chainId: 196,
+        nonce,
+        issuedAt: now,
+        expirationTime: expiry,
+      })
+
+      // personal_sign
+      const signature = await provider.request({
+        method: 'personal_sign',
+        params: [message, address],
+      }) as string
+
+      // Server verify
+      const verifyRes = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, signature }),
+      })
+      const verifyData = await verifyRes.json() as { error?: string; address?: string }
+
+      if (verifyRes.status === 404) {
+        // No merchant — prefill create form
+        setSiweStep('idle')
+        setMode('create')
+        if (verifyData.address) {
+          // Trigger a custom scroll + prefill via a small trick — we just switch tabs
+          // address is normalised 0x; set it in the create form below
+          setTimeout(() => {
+            const el = document.getElementById('wallet-address') as HTMLInputElement | null
+            if (el) { el.value = verifyData.address!; el.dispatchEvent(new Event('input', { bubbles: true })) }
+          }, 100)
+        }
+        setSiweError(`No merchant account found for this wallet. Fill in your business name below to create one.`)
+        return
+      }
+      if (!verifyRes.ok) {
+        throw new Error(verifyData.error ?? 'Sign-in failed')
+      }
+
+      router.push('/dashboard')
+    } catch (e) {
+      setSiweStep('error')
+      setSiweError(e instanceof Error ? e.message : 'Sign-in failed — please try again')
+    }
   }
 
   return (
@@ -370,34 +467,57 @@ export default function Home() {
               </p>
             </form>
           ) : (
-            <form
-              onSubmit={handleAccess}
-              className="bg-page border border-edge rounded-2xl p-6 space-y-4"
-            >
-              <div>
-                <Label htmlFor="dash-secret">Dashboard URL or secret</Label>
-                <Input
-                  id="dash-secret"
-                  type="text"
-                  value={dashSecret}
-                  onChange={(e) => setDashSecret(e.target.value)}
-                  placeholder="https://…/m/abc123  or just the secret"
-                  mono
-                />
-                <p className="mt-1 text-xs text-muted">
-                  Your dashboard URL looks like <span className="font-mono">/m/abc123…</span> — paste the full URL or just the secret part.
-                </p>
-              </div>
-
-              <FieldError message={accessError} />
-
-              <Button type="submit" variant="primary" fullWidth>
-                Go to my dashboard
+            <div className="bg-page border border-edge rounded-2xl p-6 space-y-4">
+              {/* Primary: sign in with wallet */}
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={signInWithWallet}
+                disabled={siweStep === 'working'}
+              >
+                <Wallet size={15} strokeWidth={1.5} />
+                {siweStep === 'working' ? 'Connecting…' : 'Sign in with wallet'}
               </Button>
+
+              {siweError && (
+                <p className={`text-xs text-center ${siweStep === 'idle' ? 'text-muted' : 'text-rejected'}`}>
+                  {siweError}
+                </p>
+              )}
+
               <p className="text-center text-xs text-muted">
-                No password needed — your secret URL is your key.
+                Signs an EIP-4361 message — no gas, no transaction.
               </p>
-            </form>
+
+              <div className="border-t border-edge pt-4">
+                {!showLinkFallback ? (
+                  <button
+                    onClick={() => setShowLinkFallback(true)}
+                    className="w-full text-center text-xs text-txt-soft hover:text-txt underline underline-offset-2 transition-colors"
+                  >
+                    Use my dashboard link instead
+                  </button>
+                ) : (
+                  <form onSubmit={handleAccess} className="space-y-3">
+                    <div>
+                      <Label htmlFor="dash-secret">Dashboard URL or secret</Label>
+                      <Input
+                        id="dash-secret"
+                        type="text"
+                        value={dashSecret}
+                        onChange={(e) => setDashSecret(e.target.value)}
+                        placeholder="https://…/m/abc123  or just the secret"
+                        mono
+                      />
+                    </div>
+                    <FieldError message={accessError} />
+                    <Button type="submit" variant="secondary" fullWidth>
+                      Go to my dashboard
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </section>

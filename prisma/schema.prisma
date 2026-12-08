@@ -31,6 +31,14 @@ model PaymentRequest {
   verifications   Verification[]
 }
 
+model Nonce {
+  id        String   @id @default(cuid())
+  value     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
 model Verification {
   id                String         @id @default(cuid())
   requestId         String
